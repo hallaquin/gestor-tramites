@@ -74,11 +74,26 @@ sus requisitos actualizados desde su propio acceso.
 
 ## Instalación y despliegue
 
+### Preparar un equipo desde cero
+
+Con Docker solo hacen falta Git, Docker y Compose. En Canaima, Debian, Ubuntu o Mint:
+
+```bash
+sudo apt update
+sudo apt install git docker.io docker-compose
+sudo systemctl enable --now docker
+sudo usermod -aG docker $USER   # cerrar sesión y volver a entrar
+```
+
+El grupo `docker` da permisos equivalentes a administrador; en un equipo compartido, omita esa línea
+y anteponga `sudo` a los comandos de Docker. Si `docker compose` no existe, la distribución trae la
+versión anterior, `docker-compose` (con guion), con la que este proyecto no se ha probado.
+
 ### Con Docker
 
 ```bash
-git clone <URL_DEL_PROYECTO>
-cd gestor-tramites
+git clone https://gitlab.nube.gob.ve/desarrollo-de-productos-minimos-viables-de-software/zulia/34088147/repositorio_tramites.git
+cd repositorio_tramites
 cp .env.example .env      # opcional
 docker compose up --build
 ```

@@ -31,11 +31,12 @@ def signature_for(checklist: Checklist) -> str:
     """Covers everything the receipt asserts; any later change in the database breaks it."""
     payload = {
         "code": checklist.code,
-        "procedure": checklist.procedure.slug,
+        "procedure": checklist.version.procedure.slug,
+        "version": checklist.version.number,
         "document": checklist.document_id,
         "answers": checklist.answers,
         "issued_at": checklist.issued_at.isoformat(timespec="seconds"),
-        "items": [[i.requirement.name, i.verified_by, i.file_sha256] for i in checklist.items],
+        "items": [[i.name, i.accepts_upload, i.verified_by, i.file_sha256] for i in checklist.items],
     }
     return sign(json.dumps(payload, sort_keys=True, ensure_ascii=False))
 
@@ -55,18 +56,21 @@ def mask(document_id: str) -> str:
 
 
 def view(checklist: Checklist) -> dict:
+    procedure = checklist.version.procedure
     return {
         "id": checklist.id,
-        "procedure": {"slug": checklist.procedure.slug, "name": checklist.procedure.name},
+        "procedure": {"slug": procedure.slug, "name": procedure.name},
+        "version": checklist.version.number,
+        "outdated": procedure.current.number != checklist.version.number,
         "document_id": checklist.document_id,
         "code": checklist.code,
         "verification_path": verification_path(checklist) if checklist.code else None,
         "items": [
             {
                 "id": i.id,
-                "name": i.requirement.name,
-                "description": i.requirement.description,
-                "accepts_upload": i.requirement.accepts_upload,
+                "name": i.name,
+                "description": i.description,
+                "accepts_upload": i.accepts_upload,
                 "verified_by": i.verified_by,
                 "file_name": i.file_name,
                 "done": i.done,
@@ -78,20 +82,21 @@ def view(checklist: Checklist) -> dict:
 
 @router.post("/procedures/{slug}/checklists", status_code=201)
 def create_checklist(slug: str, data: ChecklistIn, db: Session = Depends(get_db)):
-    procedure = get_procedure(db, slug)
+    version = get_procedure(db, slug).current
     try:
-        check_answers(procedure, data.answers)
+        check_answers(version.questions, data.answers)
     except RuleError as e:
         raise HTTPException(422, str(e)) from e
 
     records = fetch_records(data.document.document_id) or {}
-    checklist = Checklist(procedure=procedure, document_id=data.document.document_id,
+    checklist = Checklist(version=version, document_id=data.document.document_id,
                           answers=data.answers)
-    for requirement in applicable_requirements(procedure, data.answers):
-        record = records.get(requirement.document_code or "")
+    for r in applicable_requirements(version.requirements, data.answers):
+        record = records.get(r["document_code"] or "")
         valid = record and record["status"] == "VIGENTE"
         checklist.items.append(ChecklistItem(
-            requirement=requirement, verified_by=record["entity"] if valid else None))
+            name=r["name"], description=r["description"], accepts_upload=r["accepts_upload"],
+            verified_by=record["entity"] if valid else None))
     db.add(checklist)
     db.commit()
     return view(checklist)
@@ -108,7 +113,7 @@ def get_uploadable_item(checklist: Checklist, item_id: int) -> ChecklistItem:
         raise HTTPException(404, "Requisito no encontrado")
     if item.verified_by:
         raise HTTPException(409, "Este documento ya está consignado")
-    if not item.requirement.accepts_upload:
+    if not item.accepts_upload:
         raise HTTPException(409, "Este requisito se presenta en taquilla")
     return item
 
@@ -159,12 +164,14 @@ def verify(code: str, s: str = "", db: Session = Depends(get_db)):
         len(s) >= 16 and hmac.compare_digest(expected[: len(s)].encode(), s.encode())
     ):
         return {"valid": False, "reason": "La firma no coincide: el comprobante fue alterado"}
-    uploadable = [i for i in checklist.items if i.verified_by or i.requirement.accepts_upload]
+    uploadable = [i for i in checklist.items if i.verified_by or i.accepts_upload]
     return {
         "valid": True,
         "code": code,
-        "procedure": checklist.procedure.name,
-        "institution": checklist.procedure.institution.acronym,
+        "procedure": checklist.version.procedure.name,
+        "institution": checklist.version.procedure.institution.acronym,
+        "version": checklist.version.number,
+        "outdated": checklist.version.procedure.current.number != checklist.version.number,
         "document": mask(checklist.document_id),
         "issued_at": checklist.issued_at,
         "done": sum(i.done for i in uploadable),

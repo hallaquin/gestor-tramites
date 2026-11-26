@@ -2,16 +2,10 @@
 from sqlalchemy import select
 
 from .database import Base, SessionLocal, engine
-from .models import (
-    Institution,
-    Office,
-    Procedure,
-    Question,
-    QuestionOption,
-    Requirement,
-    RequirementCondition,
-)
-from .seed_rules import IN_PERSON, RULES
+from .models import Institution, Office, Procedure
+from .publish import publish_version
+from .content import VersionContent
+from .seed_rules import RULES
 
 INSTITUTIONS = {
     "SAIME": "Servicio Administrativo de Identificación, Migración y Extranjería",
@@ -59,26 +53,6 @@ PROCEDURES = [
 ]
 
 
-def add_rules(procedure: Procedure) -> None:
-    question_data, requirement_data = RULES[procedure.slug]
-    questions = {
-        q["key"]: Question(key=q["key"], text=q["text"], position=n,
-                           options=[QuestionOption(value=v, label=l) for v, l in q["options"]])
-        for n, q in enumerate(question_data)
-    }
-    procedure.questions = list(questions.values())
-    procedure.requirements = [
-        Requirement(position=n, name=r["name"], description=r["description"],
-                    document_code=r["code"],
-                    accepts_upload=r["name"] not in IN_PERSON, conditions=[
-            RequirementCondition(question=questions[key], option_value=value)
-            for key, values in r["conditions"].items()
-            for value in values
-        ])
-        for n, r in enumerate(requirement_data)
-    ]
-
-
 def seed() -> None:
     Base.metadata.create_all(engine)
     with SessionLocal() as db:
@@ -90,13 +64,15 @@ def seed() -> None:
             institutions[acronym].offices.append(Office(name=office, address=address, hours=OFFICE_HOURS))
         db.add_all(institutions.values())
         for acronym, slug, name, category, summary, keywords in PROCEDURES:
-            response_time, cost, validity, channel = DETAILS[slug]
             procedure = Procedure(institution=institutions[acronym], slug=slug, name=name,
-                             category=category, summary=summary, keywords=keywords,
-                             response_time=response_time, cost=cost, validity=validity,
-                             channel=channel)
-            add_rules(procedure)
+                                  category=category, summary=summary, keywords=keywords)
             db.add(procedure)
+            response_time, cost, validity, channel = DETAILS[slug]
+            questions, requirements = RULES[slug]
+            content = VersionContent(
+                response_time=response_time, cost=cost, validity=validity, channel=channel,
+                change_note="Carga inicial", questions=questions, requirements=requirements)
+            publish_version(db, procedure, content, "seed")
         db.commit()
         print(f"Seed: {len(INSTITUTIONS)} institutions, {len(PROCEDURES)} procedures.")
 

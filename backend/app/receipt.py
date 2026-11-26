@@ -21,7 +21,8 @@ def qr_png(url: str) -> bytes:
 
 
 def receipt_pdf(checklist: Checklist, url: str) -> bytes:
-    procedure = checklist.procedure
+    version = checklist.version
+    procedure = version.procedure
     pdf = FPDF(format="Letter")
     pdf.set_auto_page_break(True, margin=15)
     pdf.add_page()
@@ -44,20 +45,18 @@ def receipt_pdf(checklist: Checklist, url: str) -> bytes:
     line(f"Código: {checklist.code}", 12, "B", 140)
     line(f"Trámite: {procedure.name} ({procedure.institution.acronym})", width=140)
     line(f"Solicitante: {checklist.document_id}", width=140)
-    line(f"Emitido: {checklist.issued_at:%d/%m/%Y %H:%M}", width=140)
+    line(f"Emitido: {checklist.issued_at:%d/%m/%Y %H:%M}. Versión de requisitos: {version.number}", width=140)
     pdf.set_y(max(pdf.get_y(), 55))
 
     items = checklist.items
-    section("Ya consignado", [f"{i.requirement.name}: verificado por {i.verified_by}"
+    section("Ya consignado", [f"{i.name}: verificado por {i.verified_by}"
                               for i in items if i.verified_by])
     section("Documentos cargados (llevar originales)",
-            [i.requirement.name for i in items if i.file_path])
-    section("Pendiente", [i.requirement.name for i in items
-                          if not i.done and i.requirement.accepts_upload])
-    section("Presentar en taquilla", [i.requirement.name for i in items
-                                      if not i.done and not i.requirement.accepts_upload])
+            [i.name for i in items if i.file_path])
+    section("Pendiente", [i.name for i in items if not i.done and i.accepts_upload])
+    section("Presentar en taquilla", [i.name for i in items if not i.done and not i.accepts_upload])
     section("Ruta de atención", [
-        f"Canal: {procedure.channel}. Costo: {procedure.cost}. Respuesta: {procedure.response_time}",
+        f"Canal: {version.channel}. Costo: {version.cost}. Respuesta: {version.response_time}",
         *[f"{o.name}: {o.address}. {o.hours}" for o in procedure.institution.offices],
     ])
 

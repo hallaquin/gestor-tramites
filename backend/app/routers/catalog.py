@@ -50,20 +50,18 @@ def list_procedures(q: str = "", db: Session = Depends(get_db)):
 def procedure_detail(slug: str, db: Session = Depends(get_db)):
     """Standard data sheet of one procedure."""
     p = get_procedure(db, slug)
+    v = p.current
     return {
         "slug": p.slug,
         "name": p.name,
         "summary": p.summary,
         "institution": {"acronym": p.institution.acronym, "name": p.institution.name},
-        "response_time": p.response_time,
-        "cost": p.cost,
-        "validity": p.validity,
-        "channel": p.channel,
-        "questions": [
-            {"key": q.key, "text": q.text,
-             "options": [{"value": o.value, "label": o.label} for o in q.options]}
-            for q in p.questions
-        ],
+        "version": v.number,
+        "response_time": v.response_time,
+        "cost": v.cost,
+        "validity": v.validity,
+        "channel": v.channel,
+        "questions": v.questions,
         "offices": [{"name": o.name, "address": o.address, "hours": o.hours}
                     for o in p.institution.offices],
     }
@@ -72,20 +70,20 @@ def procedure_detail(slug: str, db: Session = Depends(get_db)):
 @router.post("/procedures/{slug}/requirements")
 def requirements_for_case(slug: str, data: CaseIn, db: Session = Depends(get_db)):
     """Applicable requirements, split into already verified by the State and still to bring."""
-    procedure = get_procedure(db, slug)
+    version = get_procedure(db, slug).current
     try:
-        check_answers(procedure, data.answers)
+        check_answers(version.questions, data.answers)
     except RuleError as e:
         raise HTTPException(422, str(e)) from e
 
     records = fetch_records(data.document.document_id) if data.document else None
     verified, pending, in_person = [], [], []
-    for r in applicable_requirements(procedure, data.answers):
-        item = {"id": r.id, "name": r.name, "description": r.description}
-        record = (records or {}).get(r.document_code or "")
+    for position, r in enumerate(applicable_requirements(version.requirements, data.answers)):
+        item = {"id": position, "name": r["name"], "description": r["description"]}
+        record = (records or {}).get(r["document_code"] or "")
         if record and record["status"] == "VIGENTE":
             verified.append({**item, "verified_by": record["entity"]})
-        elif r.accepts_upload:
+        elif r["accepts_upload"]:
             pending.append(item)
         else:
             in_person.append(item)

@@ -2,11 +2,12 @@
 
 
 def question(key, text, *options):
-    return {"key": key, "text": text, "options": options}
+    return {"key": key, "text": text, "options": [{"value": v, "label": l} for v, l in options]}
 
 
 def requirement(name, description="", code=None, **conditions):
-    return {"name": name, "description": description, "code": code, "conditions": conditions}
+    return {"name": name, "description": description, "document_code": code,
+            "accepts_upload": name not in IN_PERSON, "conditions": conditions}
 
 
 # Not documents: shown at the counter, never uploaded.

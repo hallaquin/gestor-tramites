@@ -11,7 +11,7 @@ from .models import (
     Requirement,
     RequirementCondition,
 )
-from .seed_rules import RULES
+from .seed_rules import IN_PERSON, RULES
 
 INSTITUTIONS = {
     "SAIME": "Servicio Administrativo de Identificación, Migración y Extranjería",
@@ -69,7 +69,8 @@ def add_rules(procedure: Procedure) -> None:
     procedure.questions = list(questions.values())
     procedure.requirements = [
         Requirement(position=n, name=r["name"], description=r["description"],
-                    document_code=r["code"], conditions=[
+                    document_code=r["code"],
+                    accepts_upload=r["name"] not in IN_PERSON, conditions=[
             RequirementCondition(question=questions[key], option_value=value)
             for key, values in r["conditions"].items()
             for value in values

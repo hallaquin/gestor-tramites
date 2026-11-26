@@ -79,16 +79,19 @@ def requirements_for_case(slug: str, data: CaseIn, db: Session = Depends(get_db)
         raise HTTPException(422, str(e)) from e
 
     records = fetch_records(data.document.document_id) if data.document else None
-    verified, pending = [], []
+    verified, pending, in_person = [], [], []
     for r in applicable_requirements(procedure, data.answers):
         item = {"id": r.id, "name": r.name, "description": r.description}
         record = (records or {}).get(r.document_code or "")
         if record and record["status"] == "VIGENTE":
             verified.append({**item, "verified_by": record["entity"]})
-        else:
+        elif r.accepts_upload:
             pending.append(item)
+        else:
+            in_person.append(item)
     return {
         "verified": verified,
         "pending": pending,
+        "in_person": in_person,
         "interop_failed": data.document is not None and records is None,
     }

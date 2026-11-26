@@ -9,6 +9,9 @@ def requirement(name, description="", code=None, **conditions):
     return {"name": name, "description": description, "code": code, "conditions": conditions}
 
 
+# Not documents: shown at the counter, never uploaded.
+IN_PERSON = {"Presencia del representante legal", "Casco certificado para la prueba práctica"}
+
 AGE = question("edad", "Edad del solicitante", ("mayor", "Mayor de edad"), ("menor", "Menor de edad"))
 REQUEST = question("solicitud", "Tipo de solicitud", ("primera", "Primera vez"),
                    ("renovacion", "Renovación"), ("perdida", "Pérdida o robo"))

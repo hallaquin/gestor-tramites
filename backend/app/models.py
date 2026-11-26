@@ -81,6 +81,8 @@ class Requirement(Base):
     description: Mapped[str] = mapped_column(String(400), default="")
     # When set, interoperability can verify it so the citizen need not bring it.
     document_code: Mapped[str | None] = mapped_column(String(40))
+    # False for things shown at the counter that cannot be uploaded.
+    accepts_upload: Mapped[bool] = mapped_column(default=True)
 
     conditions: Mapped[list["RequirementCondition"]] = relationship()
 

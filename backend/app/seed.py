@@ -1,8 +1,8 @@
-"""Example data. Names are real; descriptions are referential for the demo."""
+"""Example data. Names are real; fees, times and offices are REFERENTIAL, not official."""
 from sqlalchemy import select
 
 from .database import Base, SessionLocal, engine
-from .models import Institution, Procedure
+from .models import Institution, Office, Procedure
 
 INSTITUTIONS = {
     "SAIME": "Servicio Administrativo de Identificación, Migración y Extranjería",
@@ -10,6 +10,25 @@ INSTITUTIONS = {
     "INTT": "Instituto Nacional de Transporte Terrestre",
     "SAREN": "Servicio Autónomo de Registros y Notarías",
 }
+
+# slug -> (response time, cost, validity, channel)
+DETAILS = {
+    "cedula-identidad": ("Mismo día", "Gratuito", "10 años", "Presencial"),
+    "pasaporte": ("30 días hábiles", "Arancel vigente", "10 años", "En línea y presencial"),
+    "rif": ("Mismo día", "Gratuito", "3 años", "En línea y presencial"),
+    "licencia-conducir": ("15 días hábiles", "Arancel vigente", "10 años", "Presencial"),
+    "registro-compania": ("15 a 30 días hábiles", "Arancel vigente",
+                          "Según el acta constitutiva", "En línea y presencial"),
+}
+
+# institution -> (office name, address)
+OFFICES = {
+    "SAIME": ("Oficina SAIME Caracas", "Av. Baralt, Caracas"),
+    "SENIAT": ("Gerencia Regional Capital", "Los Ruices, Caracas"),
+    "INTT": ("Oficina INTT Caracas", "Distrito Capital"),
+    "SAREN": ("Registro Mercantil", "Municipio Libertador, Caracas"),
+}
+OFFICE_HOURS = "Lunes a viernes, 8:00 a. m. a 3:00 p. m."
 
 # (institution, slug, name, category, summary, keywords)
 PROCEDURES = [
@@ -38,10 +57,15 @@ def seed() -> None:
             return  # already loaded
 
         institutions = {a: Institution(acronym=a, name=n) for a, n in INSTITUTIONS.items()}
+        for acronym, (office, address) in OFFICES.items():
+            institutions[acronym].offices.append(Office(name=office, address=address, hours=OFFICE_HOURS))
         db.add_all(institutions.values())
         for acronym, slug, name, category, summary, keywords in PROCEDURES:
+            response_time, cost, validity, channel = DETAILS[slug]
             db.add(Procedure(institution=institutions[acronym], slug=slug, name=name,
-                             category=category, summary=summary, keywords=keywords))
+                             category=category, summary=summary, keywords=keywords,
+                             response_time=response_time, cost=cost, validity=validity,
+                             channel=channel))
         db.commit()
         print(f"Seed: {len(INSTITUTIONS)} institutions, {len(PROCEDURES)} procedures.")
 

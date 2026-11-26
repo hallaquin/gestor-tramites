@@ -82,6 +82,8 @@ a.btn { text-decoration: none; display: inline-block; }
 input:not([type]), input[type="password"], textarea, .fields select, .box select {
   font: inherit; width: 100%; padding: 0.6rem 0.7rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface);
 }
+/* Must come after the rule above, which stretches selects to full width. */
+.document-input select { flex: 0 0 auto; width: auto; }
 .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
 
 textarea { resize: vertical; }

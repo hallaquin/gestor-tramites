@@ -35,6 +35,9 @@ export default function Verify() {
         <p>Solicitante: {result.document}</p>
         <p>Emitido: {new Date(result.issued_at).toLocaleString("es-VE", { dateStyle: "medium", timeStyle: "short" })}</p>
         <p>{result.done} de {result.total} documentos listos</p>
+        <p className="muted">
+          Versión de requisitos {result.version}{result.outdated && " (existe una más reciente)"}
+        </p>
       </div>
     </section>
   );

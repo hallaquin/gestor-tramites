@@ -48,6 +48,12 @@ export default function Checklist() {
       <progress className="progress" value={done} max={total} />
       <p>{done} de {total} documentos listos</p>
       {error && <p className="error" role="alert">{error}</p>}
+      {list.outdated && (
+        <p className="card invalid">
+          La institución actualizó los requisitos.{" "}
+          <Link to={`/tramite/${list.procedure.slug}`}>Genere una lista nueva</Link>.
+        </p>
+      )}
 
       {verified.length > 0 && (
         <div className="card verified">

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import Receipt from "../components/Receipt.jsx";
+import Submission from "../components/Submission.jsx";
 import { citizenRequest, isReady, useCitizen } from "../citizenApi.js";
 
 export default function Checklist() {
@@ -45,6 +46,7 @@ export default function Checklist() {
   // What is shown at the counter does not count towards progress.
   const total = verified.length + pending.length;
   const done = list.items.filter((i) => i.done).length;
+  const locked = list.status === "SUBMITTED" || list.status === "APPROVED";
 
   return (
     <section>
@@ -83,7 +85,9 @@ export default function Checklist() {
               <li key={i.id} className="requirement">
                 <strong>{i.done ? "✓" : "○"} {i.name}</strong>
                 {i.description && <span className="muted">{i.description}</span>}
-                {i.file_name ? (
+                {locked ? (
+                  <span className="muted">{i.file_name ?? "No consignado"}</span>
+                ) : i.file_name ? (
                   <span className="file-row">
                     {i.file_name}
                     <button className="btn btn-light" onClick={() => request(`/items/${i.id}/file`, { method: "DELETE" })}>
@@ -109,6 +113,9 @@ export default function Checklist() {
           </ul>
         </div>
       )}
+
+      <Submission list={list} missing={pending.filter((i) => !i.done)}
+                  onSubmit={() => request("/submit", { method: "POST" })} />
 
       <Receipt list={list} missing={pending.filter((i) => !i.done)}
                onGenerate={() => request("/receipt", { method: "POST" })} />

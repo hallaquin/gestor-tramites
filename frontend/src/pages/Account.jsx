@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import MyApplications from "../components/MyApplications.jsx";
 import { citizenRequest, citizenSession, isReady, useCitizen } from "../citizenApi.js";
 import CitizenLogin from "../components/CitizenLogin.jsx";
 import ChangePassword from "../components/ChangePassword.jsx";
@@ -30,6 +31,7 @@ export default function Account() {
         <button className="btn btn-light" onClick={logout}>Cerrar sesión</button>
       </div>
       <p className="muted">{auth.citizen.document_id}</p>
+      <MyApplications />
     </section>
   );
 }

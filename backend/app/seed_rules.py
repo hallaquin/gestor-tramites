@@ -11,7 +11,8 @@ def requirement(name, description="", code=None, **conditions):
 
 
 # Not documents: shown at the counter, never uploaded.
-IN_PERSON = {"Presencia del representante legal", "Casco certificado para la prueba práctica"}
+IN_PERSON = {"Presencia del representante legal", "Casco certificado para la prueba práctica",
+             "Pasaporte anterior"}
 
 AGE = question("edad", "Edad del solicitante", ("mayor", "Mayor de edad"), ("menor", "Menor de edad"))
 REQUEST = question("solicitud", "Tipo de solicitud", ("primera", "Primera vez"),
@@ -35,7 +36,7 @@ RULES = {
         requirement("Cédula de identidad vigente", code="CEDULA"),
         requirement("Comprobante de solicitud en línea"),
         requirement("Comprobante de pago del arancel"),
-        requirement("Pasaporte anterior", "Original", "PASAPORTE", solicitud=["renovacion"]),
+        requirement("Pasaporte anterior", "Entregar el original", solicitud=["renovacion"]),
         requirement("Denuncia de pérdida o robo", solicitud=["perdida"]),
         requirement("Partida de nacimiento del menor", code="PARTIDA_NACIMIENTO", edad=["menor"]),
         requirement("Autorización de ambos padres", edad=["menor"]),

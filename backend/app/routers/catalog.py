@@ -1,12 +1,25 @@
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..models import Institution, Procedure
+from ..rules import RuleError, applicable_requirements, check_answers
 from ..text import normalize
 
 router = APIRouter(prefix="/api", tags=["Catálogo"])
+
+
+class AnswersIn(BaseModel):
+    answers: dict[str, str] = Field(max_length=10)
+
+
+def get_procedure(db: Session, slug: str) -> Procedure:
+    procedure = db.scalar(select(Procedure).where(Procedure.slug == slug))
+    if not procedure:
+        raise HTTPException(404, "Trámite no encontrado")
+    return procedure
 
 
 def matches(procedure: Procedure, words: list[str]) -> bool:
@@ -39,9 +52,7 @@ def list_procedures(q: str = "", db: Session = Depends(get_db)):
 @router.get("/procedures/{slug}")
 def procedure_detail(slug: str, db: Session = Depends(get_db)):
     """Standard data sheet of one procedure."""
-    p = db.scalar(select(Procedure).where(Procedure.slug == slug))
-    if not p:
-        raise HTTPException(404, "Trámite no encontrado")
+    p = get_procedure(db, slug)
     return {
         "slug": p.slug,
         "name": p.name,
@@ -51,6 +62,23 @@ def procedure_detail(slug: str, db: Session = Depends(get_db)):
         "cost": p.cost,
         "validity": p.validity,
         "channel": p.channel,
+        "questions": [
+            {"key": q.key, "text": q.text,
+             "options": [{"value": o.value, "label": o.label} for o in q.options]}
+            for q in p.questions
+        ],
         "offices": [{"name": o.name, "address": o.address, "hours": o.hours}
                     for o in p.institution.offices],
     }
+
+
+@router.post("/procedures/{slug}/requirements")
+def requirements_for_case(slug: str, data: AnswersIn, db: Session = Depends(get_db)):
+    """Only the requirements that apply to these answers."""
+    procedure = get_procedure(db, slug)
+    try:
+        check_answers(procedure, data.answers)
+    except RuleError as e:
+        raise HTTPException(422, str(e)) from e
+    return [{"id": r.id, "name": r.name, "description": r.description}
+            for r in applicable_requirements(procedure, data.answers)]

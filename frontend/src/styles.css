@@ -72,6 +72,8 @@ legend { font-weight: 600; margin-bottom: 0.5rem; }
 a.btn { text-decoration: none; display: inline-block; }
 .missing { list-style-position: inside; padding: 0; }
 
+.invalid { background: #f8ebe9; border-color: #e3bdb8; color: #7d2a23; }
+
 @media (max-width: 480px) {
   .topbar { gap: 0.6rem; }
   .gov-logo { height: 24px; }

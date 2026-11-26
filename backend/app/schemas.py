@@ -34,9 +34,3 @@ class Document(BaseModel):
 
 class CaseIn(BaseModel):
     answers: dict[str, str] = Field(max_length=10)
-    # Optional: without it the citizen just sees the full list.
-    document: Document | None = None
-
-
-class ChecklistIn(CaseIn):
-    document: Document  # a saved list always belongs to someone

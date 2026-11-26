@@ -3,8 +3,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
+from ..citizen_auth import optional_citizen
 from ..interop_client import fetch_records
-from ..models import Institution, Procedure
+from ..models import Citizen, Institution, Procedure
 from ..rules import RuleError, applicable_requirements, check_answers
 from ..schemas import CaseIn
 from ..text import normalize
@@ -68,7 +69,8 @@ def procedure_detail(slug: str, db: Session = Depends(get_db)):
 
 
 @router.post("/procedures/{slug}/requirements")
-def requirements_for_case(slug: str, data: CaseIn, db: Session = Depends(get_db)):
+def requirements_for_case(slug: str, data: CaseIn, db: Session = Depends(get_db),
+                          citizen: Citizen | None = Depends(optional_citizen)):
     """Applicable requirements, split into already verified by the State and still to bring."""
     version = get_procedure(db, slug).current
     try:
@@ -76,7 +78,8 @@ def requirements_for_case(slug: str, data: CaseIn, db: Session = Depends(get_db)
     except RuleError as e:
         raise HTTPException(422, str(e)) from e
 
-    records = fetch_records(data.document.document_id) if data.document else None
+    # Only the signed-in citizen's own document is ever checked with other entities.
+    records = fetch_records(citizen.document_id) if citizen else None
     verified, pending, in_person = [], [], []
     for position, r in enumerate(applicable_requirements(version.requirements, data.answers)):
         item = {"id": position, "name": r["name"], "description": r["description"]}
@@ -91,5 +94,5 @@ def requirements_for_case(slug: str, data: CaseIn, db: Session = Depends(get_db)
         "verified": verified,
         "pending": pending,
         "in_person": in_person,
-        "interop_failed": data.document is not None and records is None,
+        "interop_failed": citizen is not None and records is None,
     }

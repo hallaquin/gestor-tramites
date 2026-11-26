@@ -7,12 +7,13 @@ from fastapi import APIRouter, Depends, HTTPException, Response, UploadFile
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from ..citizen_auth import current_citizen
 from ..database import get_db
 from ..interop_client import fetch_records
-from ..models import Checklist, ChecklistItem
+from ..models import Checklist, ChecklistItem, Citizen
 from ..receipt import PUBLIC_URL, qr_png, receipt_pdf
 from ..rules import RuleError, applicable_requirements, check_answers
-from ..schemas import ChecklistIn
+from ..schemas import CaseIn
 from ..security import sign
 from ..uploads import delete_upload, save_upload
 from .catalog import get_procedure
@@ -20,11 +21,17 @@ from .catalog import get_procedure
 router = APIRouter(prefix="/api", tags=["Lista de requisitos"])
 
 
-def get_checklist(db: Session, checklist_id: str) -> Checklist:
+def get_checklist(db: Session, checklist_id: str, citizen: Citizen) -> Checklist:
     checklist = db.get(Checklist, checklist_id)
-    if not checklist:
+    # Same answer for someone else's list, so its existence is not revealed.
+    if not checklist or checklist.citizen_id != citizen.id:
         raise HTTPException(404, "Lista no encontrada")
     return checklist
+
+
+def require_editable(checklist: Checklist) -> None:
+    if checklist.status in ("SUBMITTED", "APPROVED"):
+        raise HTTPException(409, "La solicitud ya fue consignada; no se pueden cambiar sus archivos")
 
 
 def signature_for(checklist: Checklist) -> str:
@@ -63,6 +70,9 @@ def view(checklist: Checklist) -> dict:
         "version": checklist.version.number,
         "outdated": procedure.current.number != checklist.version.number,
         "document_id": checklist.document_id,
+        "status": checklist.status,
+        "reason": checklist.reason,
+        "submitted_at": checklist.submitted_at,
         "code": checklist.code,
         "verification_path": verification_path(checklist) if checklist.code else None,
         "items": [
@@ -81,15 +91,16 @@ def view(checklist: Checklist) -> dict:
 
 
 @router.post("/procedures/{slug}/checklists", status_code=201)
-def create_checklist(slug: str, data: ChecklistIn, db: Session = Depends(get_db)):
+def create_checklist(slug: str, data: CaseIn, db: Session = Depends(get_db),
+                     citizen: Citizen = Depends(current_citizen)):
     version = get_procedure(db, slug).current
     try:
         check_answers(version.questions, data.answers)
     except RuleError as e:
         raise HTTPException(422, str(e)) from e
 
-    records = fetch_records(data.document.document_id) or {}
-    checklist = Checklist(version=version, document_id=data.document.document_id,
+    records = fetch_records(citizen.document_id) or {}
+    checklist = Checklist(version=version, document_id=citizen.document_id, citizen=citizen,
                           answers=data.answers)
     for r in applicable_requirements(version.requirements, data.answers):
         record = records.get(r["document_code"] or "")
@@ -103,8 +114,9 @@ def create_checklist(slug: str, data: ChecklistIn, db: Session = Depends(get_db)
 
 
 @router.get("/checklists/{checklist_id}")
-def read_checklist(checklist_id: str, db: Session = Depends(get_db)):
-    return view(get_checklist(db, checklist_id))
+def read_checklist(checklist_id: str, db: Session = Depends(get_db),
+                   citizen: Citizen = Depends(current_citizen)):
+    return view(get_checklist(db, checklist_id, citizen))
 
 
 def get_uploadable_item(checklist: Checklist, item_id: int) -> ChecklistItem:
@@ -119,8 +131,10 @@ def get_uploadable_item(checklist: Checklist, item_id: int) -> ChecklistItem:
 
 
 @router.post("/checklists/{checklist_id}/items/{item_id}/file")
-def upload_file(checklist_id: str, item_id: int, file: UploadFile, db: Session = Depends(get_db)):
-    checklist = get_checklist(db, checklist_id)
+def upload_file(checklist_id: str, item_id: int, file: UploadFile, db: Session = Depends(get_db),
+                   citizen: Citizen = Depends(current_citizen)):
+    checklist = get_checklist(db, checklist_id, citizen)
+    require_editable(checklist)
     item = get_uploadable_item(checklist, item_id)
     previous = item.file_path
     item.file_name, item.file_path, item.file_sha256 = save_upload(file)
@@ -131,8 +145,10 @@ def upload_file(checklist_id: str, item_id: int, file: UploadFile, db: Session =
 
 
 @router.delete("/checklists/{checklist_id}/items/{item_id}/file")
-def remove_file(checklist_id: str, item_id: int, db: Session = Depends(get_db)):
-    checklist = get_checklist(db, checklist_id)
+def remove_file(checklist_id: str, item_id: int, db: Session = Depends(get_db),
+                   citizen: Citizen = Depends(current_citizen)):
+    checklist = get_checklist(db, checklist_id, citizen)
+    require_editable(checklist)
     item = get_uploadable_item(checklist, item_id)
     previous = item.file_path
     item.file_name = item.file_path = item.file_sha256 = None
@@ -143,8 +159,9 @@ def remove_file(checklist_id: str, item_id: int, db: Session = Depends(get_db)):
 
 
 @router.post("/checklists/{checklist_id}/receipt")
-def issue_receipt(checklist_id: str, db: Session = Depends(get_db)):
-    checklist = get_checklist(db, checklist_id)
+def issue_receipt(checklist_id: str, db: Session = Depends(get_db),
+                   citizen: Citizen = Depends(current_citizen)):
+    checklist = get_checklist(db, checklist_id, citizen)
     if not checklist.code:
         checklist.code = f"PV-{secrets.token_hex(5).upper()}"
         checklist.issued_at = datetime.now().replace(microsecond=0)
@@ -179,22 +196,24 @@ def verify(code: str, s: str = "", db: Session = Depends(get_db)):
     }
 
 
-def issued_checklist(db: Session, checklist_id: str) -> Checklist:
-    checklist = get_checklist(db, checklist_id)
+def issued_checklist(db: Session, checklist_id: str, citizen: Citizen) -> Checklist:
+    checklist = get_checklist(db, checklist_id, citizen)
     if not checklist.code:
         raise HTTPException(409, "Primero genere el comprobante")
     return checklist
 
 
 @router.get("/checklists/{checklist_id}/qr.png")
-def receipt_qr(checklist_id: str, db: Session = Depends(get_db)):
-    checklist = issued_checklist(db, checklist_id)
+def receipt_qr(checklist_id: str, db: Session = Depends(get_db),
+                   citizen: Citizen = Depends(current_citizen)):
+    checklist = issued_checklist(db, checklist_id, citizen)
     return Response(qr_png(PUBLIC_URL + verification_path(checklist)), media_type="image/png")
 
 
 @router.get("/checklists/{checklist_id}/receipt.pdf")
-def download_receipt(checklist_id: str, db: Session = Depends(get_db)):
-    checklist = issued_checklist(db, checklist_id)
+def download_receipt(checklist_id: str, db: Session = Depends(get_db),
+                   citizen: Citizen = Depends(current_citizen)):
+    checklist = issued_checklist(db, checklist_id, citizen)
     return Response(
         receipt_pdf(checklist, PUBLIC_URL + verification_path(checklist)),
         media_type="application/pdf",

@@ -84,6 +84,13 @@ class Checklist(Base):
     version_id: Mapped[int] = mapped_column(ForeignKey("procedure_versions.id"))
     document_id: Mapped[str] = mapped_column(String(20))
     answers: Mapped[dict] = mapped_column(JSON)
+    citizen_id: Mapped[int] = mapped_column(ForeignKey("citizens.id"))
+    # DRAFT -> SUBMITTED -> APPROVED | REJECTED (a rejected one can be fixed and sent again)
+    status: Mapped[str] = mapped_column(String(10), default="DRAFT")
+    reason: Mapped[str] = mapped_column(String(300), default="")
+    submitted_at: Mapped[datetime | None]
+    reviewed_by: Mapped[str | None] = mapped_column(String(50))
+    reviewed_at: Mapped[datetime | None]
     created_at: Mapped[datetime] = mapped_column(default=datetime.now)
     # Receipt, filled when the citizen generates it
     code: Mapped[str | None] = mapped_column(String(20), unique=True)
@@ -91,6 +98,7 @@ class Checklist(Base):
     issued_at: Mapped[datetime | None]
 
     version: Mapped[ProcedureVersion] = relationship()
+    citizen: Mapped["Citizen"] = relationship()
     items: Mapped[list["ChecklistItem"]] = relationship(order_by="ChecklistItem.id")
 
 

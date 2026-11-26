@@ -74,6 +74,15 @@ a.btn { text-decoration: none; display: inline-block; }
 
 .invalid { background: #f8ebe9; border-color: #e3bdb8; color: #7d2a23; }
 
+.admin-link { margin-left: auto; color: inherit; font-size: 0.9rem; }
+.narrow { max-width: 460px; margin: 0 auto; }
+.fields { display: grid; gap: 1rem; }
+.fields label { display: grid; gap: 0.35rem; }
+input:not([type]), input[type="password"], textarea, .fields select, .box select {
+  font: inherit; width: 100%; padding: 0.6rem 0.7rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface);
+}
+.row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+
 @media (max-width: 480px) {
   .topbar { gap: 0.6rem; }
   .gov-logo { height: 24px; }

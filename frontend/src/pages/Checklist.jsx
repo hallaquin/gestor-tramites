@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import Receipt from "../components/Receipt.jsx";
 
 export default function Checklist() {
   const { id } = useParams();
@@ -96,6 +97,9 @@ export default function Checklist() {
           </ul>
         </div>
       )}
+
+      <Receipt list={list} missing={pending.filter((i) => !i.done)}
+               onGenerate={() => request("/receipt", { method: "POST" })} />
 
       <p className="muted note">Guarde el enlace de esta página para volver a su lista.</p>
     </section>

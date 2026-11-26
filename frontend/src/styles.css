@@ -83,6 +83,16 @@ input:not([type]), input[type="password"], textarea, .fields select, .box select
 }
 .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
 
+textarea { resize: vertical; }
+.box { border: 1px solid var(--border); border-radius: 8px; padding: 0.8rem; margin-bottom: 0.6rem; display: grid; gap: 0.6rem; }
+.box label, .two label { display: grid; gap: 0.3rem; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.4rem 0.9rem; font-size: 0.9rem; align-items: center; }
+.box .chips label { display: flex; align-items: center; gap: 0.35rem; }
+.option-input { flex: 1; min-width: 0; }
+.danger { color: #a83a32; }
+@media (max-width: 640px) { .two { grid-template-columns: 1fr; } }
+
 @media (max-width: 480px) {
   .topbar { gap: 0.6rem; }
   .gov-logo { height: 24px; }

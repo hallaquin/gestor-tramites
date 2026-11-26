@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import DocumentInput, { EMPTY_DOCUMENT, toApiDocument } from "./DocumentInput.jsx";
 
 function errorMessage(body) {
@@ -31,6 +32,7 @@ export default function Questionnaire({ slug, questions }) {
   const [idDocument, setIdDocument] = useState(EMPTY_DOCUMENT);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
+  const navigate = useNavigate();
 
   const complete = questions.every((q) => answers[q.key]);
 
@@ -43,6 +45,22 @@ export default function Questionnaire({ slug, questions }) {
   function changeDocument(value) {
     setIdDocument(value);
     setResult(null);
+  }
+
+  async function save() {
+    setError(null);
+    try {
+      const res = await fetch(`/api/procedures/${slug}/checklists`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ answers, document: toApiDocument(idDocument) }),
+      });
+      const body = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(errorMessage(body));
+      navigate(`/lista/${body.id}`);
+    } catch (err) {
+      setError(err.message);
+    }
   }
 
   async function submit(e) {
@@ -98,6 +116,11 @@ export default function Questionnaire({ slug, questions }) {
           <RequirementList title="Ya consignado" items={result.verified} verified />
           <RequirementList title="Por consignar" items={result.pending} />
           <RequirementList title="Presentar en taquilla" items={result.in_person} />
+          {idDocument.number.trim() ? (
+            <button type="button" className="btn" onClick={save}>Guardar lista</button>
+          ) : (
+            <p className="muted note">Indique su documento para guardar la lista y cargar archivos.</p>
+          )}
         </div>
       )}
     </>

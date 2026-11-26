@@ -97,11 +97,13 @@ export default function Applications({ onError, onChange }) {
             <span className="requirement">
               <strong>{a.procedure}</strong>
               <span className="muted">
-                {a.citizen} · {a.document_id} · {STATUS[a.status]} · {a.files} archivos
+                {a.citizen} · {a.document_id} · {STATUS[a.status]} · {a.files} {a.files === 1 ? "archivo" : "archivos"}
                 {a.missing > 0 && `, faltan ${a.missing}`}
               </span>
             </span>
-            <button className="btn btn-light" onClick={() => show(a.id)}>Revisar</button>
+            <button className="btn btn-light" onClick={() => show(a.id)}>
+              {a.status === "SUBMITTED" ? "Revisar" : "Ver"}
+            </button>
           </li>
         ))}
       </ul>

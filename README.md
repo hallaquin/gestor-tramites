@@ -140,133 +140,82 @@ Use dos ventanas: una para el funcionario y otra para el ciudadano.
 
 ## Arquitectura
 
-```mermaid
-flowchart LR
-    C[Ciudadano] & F[Funcionario] --> N[nginx + React]
-    N -- /api --> B[Backend FastAPI]
-    B --> DB[(SQLite)]
-    B --> U[(Archivos cargados)]
-    B -- HTTP + clave --> I[Interoperabilidad simulada]
+```text
+Ciudadano ──┐
+            ├──► nginx + React ── /api ──► Backend FastAPI
+Funcionario ┘                                    │
+                                                 ├──► SQLite
+                                                 ├──► Archivos cargados
+                                                 └── HTTP + clave ──► Interoperabilidad simulada
 ```
 
 Solo nginx se publica; el backend y la interoperabilidad quedan en la red interna de Docker.
 
 ### Flujo de interoperabilidad
 
-```mermaid
-sequenceDiagram
-    actor C as Ciudadano
-    participant B as Backend
-    participant I as Interoperabilidad (simulada)
-    C->>B: Respuestas (y token, si inició sesión)
-    B->>B: Selecciona los requisitos que aplican
-    alt Con sesión: usa el documento de la cuenta
-        B->>I: GET /citizens/{documento}/records
-        alt Responde
-            I-->>B: Estado de cada documento
-            B-->>C: Los VIGENTE como "Ya consignado"
-        else No responde
-            B-->>C: Todo "Por consignar", con aviso
-        end
-    else Sin sesión
-        B-->>C: Todo "Por consignar"
-    end
+```text
+1. Ciudadano ─► Backend            Respuestas (y token, si inició sesión)
+2. Backend                         Selecciona los requisitos que aplican
+
+   CON SESIÓN (usa el documento de la cuenta):
+3. Backend ─► Interoperabilidad    GET /citizens/{documento}/records
+
+     Si responde:
+4.     Interoperabilidad ─► Backend    Estado de cada documento
+5.     Backend ─► Ciudadano            Los VIGENTE salen como "Ya consignado"
+
+     Si no responde:
+4.     Backend ─► Ciudadano            Todo "Por consignar", con aviso
+
+   SIN SESIÓN:
+3. Backend ─► Ciudadano            Todo "Por consignar"
 ```
 
 El servicio simulado devuelve solo el estado de cada documento, sin datos personales.
 
 ### Cuentas y consignación
 
-```mermaid
-sequenceDiagram
-    actor C as Ciudadano
-    actor F as Funcionario SAIME
-    participant B as Backend
-    actor I as Funcionario de la institución
-    C->>F: Presenta su cédula en la oficina
-    F->>B: Crea la cuenta
-    B-->>F: Clave temporal (una sola vez)
-    C->>B: Ingresa y cambia la clave
-    C->>B: Carga documentos y consigna
-    I->>B: Revisa archivos (queda en bitácora)
-    I->>B: Aprueba, o rechaza con motivo
-    B-->>C: Estado de la solicitud
+```text
+1. Ciudadano ─► Funcionario SAIME     Presenta su cédula en la oficina
+2. Funcionario SAIME ─► Backend       Crea la cuenta
+3. Backend ─► Funcionario SAIME       Clave temporal (una sola vez)
+4. Ciudadano ─► Backend               Ingresa y cambia la clave
+5. Ciudadano ─► Backend               Carga documentos y consigna
+6. Institución ─► Backend             Revisa archivos (queda en bitácora)
+7. Institución ─► Backend             Aprueba, o rechaza con motivo
+8. Backend ─► Ciudadano               Estado de la solicitud
 ```
 
 Estados: `DRAFT` → `SUBMITTED` → `APPROVED`, o `REJECTED` → (corrige) → `SUBMITTED`.
 
 ### Modelo de datos (DER)
 
-```mermaid
-erDiagram
-    institutions ||--o{ offices : tiene
-    institutions ||--o{ procedures : ofrece
-    institutions |o--o{ users : emplea
-    procedures ||--|{ procedure_versions : versiona
-    procedure_versions ||--o{ checklists : origina
-    checklists ||--|{ checklist_items : contiene
-    users ||--o{ user_sessions : abre
-    citizens ||--o{ checklists : consigna
-    citizens ||--o{ citizen_sessions : abre
+```text
+RELACIONES (1 ──< N significa "uno a muchos")
 
-    institutions { int id PK
-        string acronym
-        string name }
-    offices { int id PK
-        int institution_id FK
-        string name
-        string address
-        string hours }
-    procedures { int id PK
-        int institution_id FK
-        string slug
-        string name
-        string category
-        string keywords }
-    procedure_versions { int id PK
-        int procedure_id FK
-        int number
-        string cost
-        string channel
-        json questions
-        json requirements
-        string change_note
-        string published_by }
-    checklists { uuid id PK
-        int version_id FK
-        string document_id
-        json answers
-        int citizen_id FK
-        string status
-        string reason
-        string reviewed_by
-        string code
-        string signature }
-    checklist_items { int id PK
-        string checklist_id FK
-        string name
-        string verified_by
-        string file_sha256 }
-    citizens { int id PK
-        string document_id
-        string name
-        string password_hash
-        bool must_change_password
-        string created_by }
-    citizen_sessions { string token_hash PK
-        int citizen_id FK
-        datetime expires_at }
-    users { int id PK
-        int institution_id FK
-        string username
-        string password_hash }
-    user_sessions { string token_hash PK
-        int user_id FK
-        datetime expires_at }
-    audit_log { int id PK
-        string username
-        string action
-        string detail }
+institutions ──< offices
+institutions ──< procedures ──< procedure_versions ──< checklists ──< checklist_items
+institutions ──< users ──< user_sessions            (users.institution_id es opcional)
+citizens     ──< checklists
+citizens     ──< citizen_sessions
+audit_log        (sin relaciones)
+
+TABLAS (PK: llave primaria, FK: llave foránea)
+
+institutions        id PK, acronym, name
+offices             id PK, institution_id FK, name, address, hours
+procedures          id PK, institution_id FK, slug, name, category, keywords
+procedure_versions  id PK, procedure_id FK, number, cost, channel,
+                    questions (json), requirements (json), change_note, published_by
+checklists          id PK (uuid), version_id FK, document_id, answers (json),
+                    citizen_id FK, status, reason, reviewed_by, code, signature
+checklist_items     id PK, checklist_id FK, name, verified_by, file_sha256
+citizens            id PK, document_id, name, password_hash, must_change_password,
+                    created_by
+citizen_sessions    token_hash PK, citizen_id FK, expires_at
+users               id PK, institution_id FK, username, password_hash
+user_sessions       token_hash PK, user_id FK, expires_at
+audit_log           id PK, username, action, detail
 ```
 
 ### Reglas condicionales

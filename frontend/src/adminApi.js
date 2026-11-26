@@ -59,4 +59,6 @@ export const adminApi = {
   create: (body) => request("/procedures", { method: "POST", body }),
   publish: (id, body) => request(`/procedures/${id}/versions`, { method: "POST", body }),
   audit: () => request("/audit"),
+  createCitizen: (body) => request("/citizens", { method: "POST", body }),
+  resetCitizen: (body) => request("/citizens/reset", { method: "POST", body }),
 };

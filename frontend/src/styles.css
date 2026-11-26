@@ -96,6 +96,9 @@ textarea { resize: vertical; }
 
 .admin-row { padding: 0.4rem 0; flex-wrap: nowrap; }
 
+.tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0; }
+.secret { font-family: monospace; font-size: 1.8rem; font-weight: 700; letter-spacing: 0.1em; margin: 0.25rem 0; }
+
 @media (max-width: 480px) {
   .topbar { gap: 0.6rem; }
   .gov-logo { height: 24px; }

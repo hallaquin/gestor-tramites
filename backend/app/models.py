@@ -79,6 +79,8 @@ class Requirement(Base):
     position: Mapped[int]
     name: Mapped[str] = mapped_column(String(200))
     description: Mapped[str] = mapped_column(String(400), default="")
+    # When set, interoperability can verify it so the citizen need not bring it.
+    document_code: Mapped[str | None] = mapped_column(String(40))
 
     conditions: Mapped[list["RequirementCondition"]] = relationship()
 

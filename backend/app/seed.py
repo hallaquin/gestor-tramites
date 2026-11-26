@@ -68,7 +68,8 @@ def add_rules(procedure: Procedure) -> None:
     }
     procedure.questions = list(questions.values())
     procedure.requirements = [
-        Requirement(position=n, name=r["name"], description=r["description"], conditions=[
+        Requirement(position=n, name=r["name"], description=r["description"],
+                    document_code=r["code"], conditions=[
             RequirementCondition(question=questions[key], option_value=value)
             for key, values in r["conditions"].items()
             for value in values

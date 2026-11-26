@@ -1,18 +1,15 @@
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
+from ..interop_client import fetch_records
 from ..models import Institution, Procedure
 from ..rules import RuleError, applicable_requirements, check_answers
+from ..schemas import CaseIn
 from ..text import normalize
 
 router = APIRouter(prefix="/api", tags=["Catálogo"])
-
-
-class AnswersIn(BaseModel):
-    answers: dict[str, str] = Field(max_length=10)
 
 
 def get_procedure(db: Session, slug: str) -> Procedure:
@@ -73,12 +70,25 @@ def procedure_detail(slug: str, db: Session = Depends(get_db)):
 
 
 @router.post("/procedures/{slug}/requirements")
-def requirements_for_case(slug: str, data: AnswersIn, db: Session = Depends(get_db)):
-    """Only the requirements that apply to these answers."""
+def requirements_for_case(slug: str, data: CaseIn, db: Session = Depends(get_db)):
+    """Applicable requirements, split into already verified by the State and still to bring."""
     procedure = get_procedure(db, slug)
     try:
         check_answers(procedure, data.answers)
     except RuleError as e:
         raise HTTPException(422, str(e)) from e
-    return [{"id": r.id, "name": r.name, "description": r.description}
-            for r in applicable_requirements(procedure, data.answers)]
+
+    records = fetch_records(data.document.document_id) if data.document else None
+    verified, pending = [], []
+    for r in applicable_requirements(procedure, data.answers):
+        item = {"id": r.id, "name": r.name, "description": r.description}
+        record = (records or {}).get(r.document_code or "")
+        if record and record["status"] == "VIGENTE":
+            verified.append({**item, "verified_by": record["entity"]})
+        else:
+            pending.append(item)
+    return {
+        "verified": verified,
+        "pending": pending,
+        "interop_failed": data.document is not None and records is None,
+    }

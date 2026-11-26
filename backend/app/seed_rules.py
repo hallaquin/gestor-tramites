@@ -5,8 +5,8 @@ def question(key, text, *options):
     return {"key": key, "text": text, "options": options}
 
 
-def requirement(name, description="", **conditions):
-    return {"name": name, "description": description, "conditions": conditions}
+def requirement(name, description="", code=None, **conditions):
+    return {"name": name, "description": description, "code": code, "conditions": conditions}
 
 
 AGE = question("edad", "Edad del solicitante", ("mayor", "Mayor de edad"), ("menor", "Menor de edad"))
@@ -21,19 +21,19 @@ PROXY = [
 
 RULES = {
     "cedula-identidad": ([AGE, REQUEST], [
-        requirement("Partida de nacimiento", "Original y copia", solicitud=["primera"]),
-        requirement("Cédula de identidad anterior", "Si aún la conserva", solicitud=["renovacion"]),
+        requirement("Partida de nacimiento", "Original y copia", "PARTIDA_NACIMIENTO", solicitud=["primera"]),
+        requirement("Cédula de identidad anterior", "Si aún la conserva", "CEDULA", solicitud=["renovacion"]),
         requirement("Denuncia de pérdida o robo", solicitud=["perdida"]),
         requirement("Presencia del representante legal", edad=["menor"]),
         requirement("Cédula del representante", "Original y copia", edad=["menor"]),
     ]),
     "pasaporte": ([AGE, REQUEST], [
-        requirement("Cédula de identidad vigente"),
+        requirement("Cédula de identidad vigente", code="CEDULA"),
         requirement("Comprobante de solicitud en línea"),
         requirement("Comprobante de pago del arancel"),
-        requirement("Pasaporte anterior", "Original", solicitud=["renovacion"]),
+        requirement("Pasaporte anterior", "Original", "PASAPORTE", solicitud=["renovacion"]),
         requirement("Denuncia de pérdida o robo", solicitud=["perdida"]),
-        requirement("Partida de nacimiento del menor", edad=["menor"]),
+        requirement("Partida de nacimiento del menor", code="PARTIDA_NACIMIENTO", edad=["menor"]),
         requirement("Autorización de ambos padres", edad=["menor"]),
     ]),
     "rif": ([
@@ -42,9 +42,9 @@ RULES = {
         WHO,
     ], [
         requirement("Planilla de inscripción o actualización"),
-        requirement("Cédula de identidad", "Del solicitante o representante legal"),
+        requirement("Cédula de identidad", "Del solicitante o representante legal", "CEDULA"),
         requirement("Comprobante de domicilio", "Recibo de servicio reciente"),
-        requirement("RIF anterior", solicitud=["renovacion"]),
+        requirement("RIF anterior", code="RIF", solicitud=["renovacion"]),
         requirement("Acta constitutiva registrada", persona=["juridica"]),
         *PROXY,
     ]),
@@ -52,7 +52,7 @@ RULES = {
         REQUEST,
         question("vehiculo", "Tipo de vehículo", ("moto", "Motocicleta"), ("carro", "Automóvil")),
     ], [
-        requirement("Cédula de identidad vigente"),
+        requirement("Cédula de identidad vigente", code="CEDULA"),
         requirement("Certificado médico vial vigente"),
         requirement("Comprobante de pago del arancel"),
         requirement("Constancia del curso de manejo", solicitud=["primera"]),

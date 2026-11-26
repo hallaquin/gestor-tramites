@@ -1,10 +1,13 @@
 """Example data. Names are real; fees, times and offices are REFERENTIAL, not official."""
+import os
+
 from sqlalchemy import select
 
 from .database import Base, SessionLocal, engine
-from .models import Institution, Office, Procedure
+from .models import Institution, Office, Procedure, User
 from .publish import publish_version
 from .content import VersionContent
+from .security import hash_password
 from .seed_rules import RULES
 
 INSTITUTIONS = {
@@ -73,6 +76,14 @@ def seed() -> None:
                 response_time=response_time, cost=cost, validity=validity, channel=channel,
                 change_note="Carga inicial", questions=questions, requirements=requirements)
             publish_version(db, procedure, content, "seed")
+
+        # Initial passwords: change them through the environment before the first start.
+        db.add_all([
+            User(username="admin", full_name="Administrador general",
+                 password_hash=hash_password(os.getenv("ADMIN_PASSWORD", "Admin2026!"))),
+            User(username="saime", full_name="Funcionario SAIME", institution=institutions["SAIME"],
+                 password_hash=hash_password(os.getenv("OFFICIAL_PASSWORD", "Funcionario2026!"))),
+        ])
         db.commit()
         print(f"Seed: {len(INSTITUTIONS)} institutions, {len(PROCEDURES)} procedures.")
 

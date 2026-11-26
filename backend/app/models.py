@@ -111,3 +111,37 @@ class ChecklistItem(Base):
     def done(self) -> bool:
         """Done only when the State already has it or its file was uploaded."""
         return bool(self.verified_by or self.file_path)
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(50), unique=True)
+    full_name: Mapped[str] = mapped_column(String(100))
+    password_hash: Mapped[str] = mapped_column(String(255))
+    # None = administrator of every institution
+    institution_id: Mapped[int | None] = mapped_column(ForeignKey("institutions.id"))
+
+    institution: Mapped[Institution | None] = relationship()
+
+
+class UserSession(Base):
+    __tablename__ = "user_sessions"
+
+    # Only the hash of the token is stored.
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    expires_at: Mapped[datetime]
+
+    user: Mapped[User] = relationship()
+
+
+class AuditLog(Base):
+    __tablename__ = "audit_log"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(50))
+    action: Mapped[str] = mapped_column(String(50))
+    detail: Mapped[str] = mapped_column(String(255))
+    created_at: Mapped[datetime] = mapped_column(default=datetime.now)

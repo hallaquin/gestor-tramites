@@ -83,6 +83,9 @@ cp .env.example .env      # opcional
 docker compose up --build
 ```
 
+Si la construcción no logra descargar dependencias (por ejemplo, con una VPN activa), use
+`BUILD_NETWORK=host docker compose up --build`.
+
 - Aplicación: <http://localhost:8081>
 - API (Swagger / OpenAPI): <http://localhost:8081/docs>
 - Reiniciar los datos: `docker compose down -v`

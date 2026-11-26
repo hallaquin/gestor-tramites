@@ -2,14 +2,14 @@ services:
   interop:
     build:
       context: ./interop
-      network: host  # use the host DNS during build (avoids DNS issues behind VPNs)
+      network: ${BUILD_NETWORK:-default}
     environment:
       INTEROP_API_KEY: ${INTEROP_API_KEY:-interop-demo-key}
 
   backend:
     build:
       context: ./backend
-      network: host
+      network: ${BUILD_NETWORK:-default}
     environment:
       DATABASE_URL: sqlite:////data/tramites.db
       UPLOAD_DIR: /data/uploads
@@ -37,7 +37,7 @@ services:
   frontend:
     build:
       context: ./frontend
-      network: host
+      network: ${BUILD_NETWORK:-default}
     ports:
       - "8081:80"
     depends_on:

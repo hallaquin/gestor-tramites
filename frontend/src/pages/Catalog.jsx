@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 
 export default function Catalog() {
   const [query, setQuery] = useState("");
@@ -44,7 +45,9 @@ export default function Catalog() {
           </summary>
           <ul className="procedure-list">
             {institution.procedures.map((p) => (
-              <li key={p.slug}>{p.name}</li>
+              <li key={p.slug}>
+                <Link to={`/tramite/${p.slug}`}>{p.name}</Link>
+              </li>
             ))}
           </ul>
         </details>

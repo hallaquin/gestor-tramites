@@ -1,5 +1,6 @@
 import { Link, Route, Routes } from "react-router-dom";
 import Catalog from "./pages/Catalog.jsx";
+import Procedure from "./pages/Procedure.jsx";
 
 export default function App() {
   return (
@@ -12,6 +13,7 @@ export default function App() {
       <main className="container">
         <Routes>
           <Route path="/" element={<Catalog />} />
+          <Route path="/tramite/:slug" element={<Procedure />} />
           <Route path="*" element={<p>Página no encontrada.</p>} />
         </Routes>
       </main>

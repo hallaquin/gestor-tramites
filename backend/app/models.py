@@ -112,6 +112,10 @@ class Checklist(Base):
     document_id: Mapped[str] = mapped_column(String(20))
     answers: Mapped[dict] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(default=datetime.now)
+    # Receipt, filled when the citizen generates it
+    code: Mapped[str | None] = mapped_column(String(20), unique=True)
+    signature: Mapped[str | None] = mapped_column(String(64))
+    issued_at: Mapped[datetime | None]
 
     procedure: Mapped[Procedure] = relationship()
     items: Mapped[list["ChecklistItem"]] = relationship(order_by="ChecklistItem.id")

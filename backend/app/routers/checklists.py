@@ -1,4 +1,10 @@
+import hmac
+import json
+import secrets
+from datetime import datetime
+
 from fastapi import APIRouter, Depends, HTTPException, UploadFile
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
@@ -6,6 +12,7 @@ from ..interop_client import fetch_records
 from ..models import Checklist, ChecklistItem
 from ..rules import RuleError, applicable_requirements, check_answers
 from ..schemas import ChecklistIn
+from ..security import sign
 from ..uploads import delete_upload, save_upload
 from .catalog import get_procedure
 
@@ -19,11 +26,40 @@ def get_checklist(db: Session, checklist_id: str) -> Checklist:
     return checklist
 
 
+def signature_for(checklist: Checklist) -> str:
+    """Covers everything the receipt asserts; any later change in the database breaks it."""
+    payload = {
+        "code": checklist.code,
+        "procedure": checklist.procedure.slug,
+        "document": checklist.document_id,
+        "answers": checklist.answers,
+        "issued_at": checklist.issued_at.isoformat(timespec="seconds"),
+        "items": [[i.requirement.name, i.verified_by, i.file_sha256] for i in checklist.items],
+    }
+    return sign(json.dumps(payload, sort_keys=True, ensure_ascii=False))
+
+
+def verification_path(checklist: Checklist) -> str:
+    return f"/verificar/{checklist.code}?s={checklist.signature[:16]}"
+
+
+def void_receipt(checklist: Checklist) -> None:
+    """Changing the files voids the receipt; it must be generated again."""
+    checklist.code = checklist.signature = checklist.issued_at = None
+
+
+def mask(document_id: str) -> str:
+    prefix, _, rest = document_id.partition("-")
+    return f"{prefix}-{'*' * max(len(rest) - 3, 0)}{rest[-3:]}"
+
+
 def view(checklist: Checklist) -> dict:
     return {
         "id": checklist.id,
         "procedure": {"slug": checklist.procedure.slug, "name": checklist.procedure.name},
         "document_id": checklist.document_id,
+        "code": checklist.code,
+        "verification_path": verification_path(checklist) if checklist.code else None,
         "items": [
             {
                 "id": i.id,
@@ -82,6 +118,7 @@ def upload_file(checklist_id: str, item_id: int, file: UploadFile, db: Session =
     item = get_uploadable_item(checklist, item_id)
     previous = item.file_path
     item.file_name, item.file_path, item.file_sha256 = save_upload(file)
+    void_receipt(checklist)
     db.commit()
     delete_upload(previous)
     return view(checklist)
@@ -93,7 +130,43 @@ def remove_file(checklist_id: str, item_id: int, db: Session = Depends(get_db)):
     item = get_uploadable_item(checklist, item_id)
     previous = item.file_path
     item.file_name = item.file_path = item.file_sha256 = None
+    void_receipt(checklist)
     db.commit()
     delete_upload(previous)
     return view(checklist)
+
+
+@router.post("/checklists/{checklist_id}/receipt")
+def issue_receipt(checklist_id: str, db: Session = Depends(get_db)):
+    checklist = get_checklist(db, checklist_id)
+    if not checklist.code:
+        checklist.code = f"PV-{secrets.token_hex(5).upper()}"
+        checklist.issued_at = datetime.now().replace(microsecond=0)
+        checklist.signature = signature_for(checklist)
+        db.commit()
+    return view(checklist)
+
+
+@router.get("/verify/{code}")
+def verify(code: str, s: str = "", db: Session = Depends(get_db)):
+    """Used by the QR at the counter: checks the signature without exposing personal data."""
+    checklist = db.scalar(select(Checklist).where(Checklist.code == code))
+    if not checklist:
+        return {"valid": False, "reason": "No existe un comprobante vigente con ese código"}
+    expected = signature_for(checklist)
+    if not hmac.compare_digest(expected, checklist.signature) or not (
+        len(s) >= 16 and hmac.compare_digest(expected[: len(s)].encode(), s.encode())
+    ):
+        return {"valid": False, "reason": "La firma no coincide: el comprobante fue alterado"}
+    uploadable = [i for i in checklist.items if i.verified_by or i.requirement.accepts_upload]
+    return {
+        "valid": True,
+        "code": code,
+        "procedure": checklist.procedure.name,
+        "institution": checklist.procedure.institution.acronym,
+        "document": mask(checklist.document_id),
+        "issued_at": checklist.issued_at,
+        "done": sum(i.done for i in uploadable),
+        "total": len(uploadable),
+    }
 

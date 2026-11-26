@@ -12,6 +12,7 @@ services:
       network: ${BUILD_NETWORK:-default}
     environment:
       DATABASE_URL: sqlite:////data/tramites.db
+      TZ: ${APP_TIMEZONE:-America/Caracas}  # times are shown as stored
       UPLOAD_DIR: /data/uploads
       SECRET_KEY_FILE: /data/secret.key
       SECRET_KEY: ${SECRET_KEY:-}

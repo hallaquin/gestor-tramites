@@ -1,7 +1,8 @@
 from sqlalchemy import ForeignKey, String, Text
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 
 from .database import Base
+from .text import normalize
 
 
 class Institution(Base):
@@ -26,3 +27,7 @@ class Procedure(Base):
     keywords: Mapped[str] = mapped_column(String(255), default="")
 
     institution: Mapped[Institution] = relationship(back_populates="procedures")
+
+    @validates("keywords")
+    def normalize_keywords(self, key: str, value: str) -> str:
+        return normalize(value)

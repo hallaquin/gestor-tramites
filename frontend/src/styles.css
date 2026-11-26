@@ -55,6 +55,12 @@ legend { font-weight: 600; margin-bottom: 0.5rem; }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .requirement { display: grid; gap: 0.15rem; padding: 0.65rem 0; }
 
+.document-input { display: flex; gap: 0.5rem; margin: 0.4rem 0; }
+.document-input select, .document-input input { font: inherit; padding: 0.6rem 0.7rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.document-input input { flex: 1; min-width: 0; }
+.verified { background: #e6f2ea; border-color: #bcd9c6; }
+.form-field { margin: 1rem 0; }
+
 @media (max-width: 480px) {
   .topbar { gap: 0.6rem; }
   .gov-logo { height: 24px; }

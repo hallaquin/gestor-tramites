@@ -1,3 +1,4 @@
+import { Link, Route, Routes } from "react-router-dom";
 import Catalog from "./pages/Catalog.jsx";
 
 export default function App() {
@@ -6,10 +7,13 @@ export default function App() {
       <header className="topbar">
         <img src="/logo-gob-mincyt.png" className="gov-logo"
              alt="República Bolivariana de Venezuela · Ministerio del Poder Popular para Ciencia y Tecnología" />
-        <span className="brand">Gestor de Trámites</span>
+        <Link to="/" className="brand">Gestor de Trámites</Link>
       </header>
       <main className="container">
-        <Catalog />
+        <Routes>
+          <Route path="/" element={<Catalog />} />
+          <Route path="*" element={<p>Página no encontrada.</p>} />
+        </Routes>
       </main>
     </>
   );

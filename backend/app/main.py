@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from . import auth
+from . import auth, citizen_auth
 
 from .rate_limit import ApiRateLimitMiddleware
 from .routers import accounts, admin, catalog, checklists
@@ -34,5 +34,6 @@ def health():
 app.include_router(catalog.router)
 app.include_router(checklists.router)
 app.include_router(auth.router)
+app.include_router(citizen_auth.router)
 app.include_router(admin.router)
 app.include_router(accounts.router)

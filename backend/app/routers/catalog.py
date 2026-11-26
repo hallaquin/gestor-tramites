@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -34,3 +34,23 @@ def list_procedures(q: str = "", db: Session = Depends(get_db)):
                 "procedures": [{"slug": p.slug, "name": p.name, "category": p.category} for p in found],
             })
     return groups
+
+
+@router.get("/procedures/{slug}")
+def procedure_detail(slug: str, db: Session = Depends(get_db)):
+    """Standard data sheet of one procedure."""
+    p = db.scalar(select(Procedure).where(Procedure.slug == slug))
+    if not p:
+        raise HTTPException(404, "Trámite no encontrado")
+    return {
+        "slug": p.slug,
+        "name": p.name,
+        "summary": p.summary,
+        "institution": {"acronym": p.institution.acronym, "name": p.institution.name},
+        "response_time": p.response_time,
+        "cost": p.cost,
+        "validity": p.validity,
+        "channel": p.channel,
+        "offices": [{"name": o.name, "address": o.address, "hours": o.hours}
+                    for o in p.institution.offices],
+    }

@@ -23,5 +23,6 @@ class Procedure(Base):
     name: Mapped[str] = mapped_column(String(200))
     category: Mapped[str] = mapped_column(String(50))
     summary: Mapped[str] = mapped_column(Text, default="")
+    keywords: Mapped[str] = mapped_column(String(255), default="")
 
     institution: Mapped[Institution] = relationship(back_populates="procedures")

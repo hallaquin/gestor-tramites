@@ -1,8 +1,26 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { citizenBlob } from "../citizenApi.js";
 
 export default function Receipt({ list, missing, onGenerate }) {
   const [confirming, setConfirming] = useState(false);
+  const [qr, setQr] = useState(null);
+
+  useEffect(() => {
+    if (!list.code) return;
+    let url;
+    citizenBlob(`/api/checklists/${list.id}/qr.png`)
+      .then((blob) => setQr((url = URL.createObjectURL(blob))))
+      .catch(() => setQr(null));
+    return () => url && URL.revokeObjectURL(url);
+  }, [list.id, list.code]);
+
+  async function download() {
+    const url = URL.createObjectURL(await citizenBlob(`/api/checklists/${list.id}/receipt.pdf`));
+    const link = Object.assign(document.createElement("a"), { href: url, download: `${list.code}.pdf` });
+    link.click();
+    URL.revokeObjectURL(url);
+  }
 
   function generate() {
     setConfirming(false);
@@ -13,10 +31,10 @@ export default function Receipt({ list, missing, onGenerate }) {
     return (
       <div className="card receipt">
         <h2>Comprobante</h2>
-        <img src={`/api/checklists/${list.id}/qr.png?v=${list.code}`} alt="Código QR de verificación" />
+        {qr && <img src={qr} alt="Código QR de verificación" />}
         <p><strong>{list.code}</strong></p>
         <div className="actions">
-          <a className="btn" href={`/api/checklists/${list.id}/receipt.pdf`}>Descargar PDF</a>
+          <button className="btn" onClick={download}>Descargar PDF</button>
           <Link className="btn btn-light" to={list.verification_path}>Ver verificación</Link>
         </div>
         <p className="muted note">Si cambia los archivos, deberá generar un comprobante nuevo.</p>

@@ -1,13 +1,6 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import DocumentInput, { EMPTY_DOCUMENT, toApiDocument } from "./DocumentInput.jsx";
-
-function errorMessage(body) {
-  const detail = body?.detail;
-  if (typeof detail === "string") return detail;
-  if (Array.isArray(detail)) return detail.map((d) => d.msg.replace(/^Value error, /, "")).join(". ");
-  return "No fue posible consultar los requisitos.";
-}
+import { Link, useNavigate } from "react-router-dom";
+import { citizenRequest, isReady, useCitizen } from "../citizenApi.js";
 
 function RequirementList({ title, items, verified }) {
   if (!items.length) return null;
@@ -29,10 +22,10 @@ function RequirementList({ title, items, verified }) {
 
 export default function Questionnaire({ slug, questions }) {
   const [answers, setAnswers] = useState({});
-  const [idDocument, setIdDocument] = useState(EMPTY_DOCUMENT);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
   const navigate = useNavigate();
+  const signedIn = isReady(useCitizen());
 
   const complete = questions.every((q) => answers[q.key]);
 
@@ -42,22 +35,11 @@ export default function Questionnaire({ slug, questions }) {
     setResult(null);
   }
 
-  function changeDocument(value) {
-    setIdDocument(value);
-    setResult(null);
-  }
-
   async function save() {
     setError(null);
     try {
-      const res = await fetch(`/api/procedures/${slug}/checklists`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ answers, document: toApiDocument(idDocument) }),
-      });
-      const body = await res.json().catch(() => null);
-      if (!res.ok) throw new Error(errorMessage(body));
-      navigate(`/lista/${body.id}`);
+      const list = await citizenRequest(`/api/procedures/${slug}/checklists`, { method: "POST", body: { answers } });
+      navigate(`/lista/${list.id}`);
     } catch (err) {
       setError(err.message);
     }
@@ -66,16 +48,8 @@ export default function Questionnaire({ slug, questions }) {
   async function submit(e) {
     e.preventDefault();
     setError(null);
-    const document = idDocument.number.trim() ? toApiDocument(idDocument) : null;
     try {
-      const res = await fetch(`/api/procedures/${slug}/requirements`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ answers, document }),
-      });
-      const body = await res.json().catch(() => null);
-      if (!res.ok) throw new Error(errorMessage(body));
-      setResult(body);
+      setResult(await citizenRequest(`/api/procedures/${slug}/requirements`, { method: "POST", body: { answers } }));
     } catch (err) {
       setResult(null);
       setError(err.message);
@@ -100,10 +74,6 @@ export default function Questionnaire({ slug, questions }) {
             </div>
           </fieldset>
         ))}
-        <div className="form-field">
-          <DocumentInput value={idDocument} onChange={changeDocument} />
-          <span className="muted note">Permite saber qué documentos ya están consignados.</span>
-        </div>
         {error && <p className="error">{error}</p>}
         <button className="btn" disabled={!complete}>Consultar requisitos</button>
       </form>
@@ -116,10 +86,13 @@ export default function Questionnaire({ slug, questions }) {
           <RequirementList title="Ya consignado" items={result.verified} verified />
           <RequirementList title="Por consignar" items={result.pending} />
           <RequirementList title="Presentar en taquilla" items={result.in_person} />
-          {idDocument.number.trim() ? (
-            <button type="button" className="btn" onClick={save}>Guardar lista</button>
+          {signedIn ? (
+            <button type="button" className="btn" onClick={save}>Guardar lista y cargar documentos</button>
           ) : (
-            <p className="muted note">Indique su documento para guardar la lista y cargar archivos.</p>
+            <p className="card">
+              <Link to={`/cuenta?volver=/tramite/${slug}`}>Ingrese a su cuenta</Link> para saber qué
+              documentos ya están consignados, cargar los suyos y consignar.
+            </p>
           )}
         </div>
       )}

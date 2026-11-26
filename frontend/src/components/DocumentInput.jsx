@@ -21,7 +21,7 @@ export default function DocumentInput({ value, onChange }) {
 
   return (
     <label>
-      Documento de identidad (opcional)
+      Documento de identidad
       <span className="document-input">
         <select
           aria-label="Tipo de documento"
@@ -35,6 +35,7 @@ export default function DocumentInput({ value, onChange }) {
         <input
           aria-label="Número de documento"
           inputMode="numeric"
+          required
           minLength={5}
           maxLength={14}
           placeholder={option.placeholder}

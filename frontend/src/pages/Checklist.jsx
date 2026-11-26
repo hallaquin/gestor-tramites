@@ -1,26 +1,25 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import Receipt from "../components/Receipt.jsx";
+import { citizenRequest, isReady, useCitizen } from "../citizenApi.js";
 
 export default function Checklist() {
   const { id } = useParams();
   const [list, setList] = useState(null);
   const [error, setError] = useState(null);
+  const signedIn = isReady(useCitizen());
 
   // Every endpoint returns the updated list.
   async function request(path = "", options) {
     setError(null);
     try {
-      const res = await fetch(`/api/checklists/${id}${path}`, options);
-      const body = await res.json().catch(() => null);
-      if (!res.ok) throw new Error(body?.detail ?? "No fue posible completar la operación.");
-      setList(body);
+      setList(await citizenRequest(`/api/checklists/${id}${path}`, options));
     } catch (e) {
       setError(e.message);
     }
   }
 
-  useEffect(() => { request(); }, [id]);
+  useEffect(() => { if (signedIn) request(); }, [id, signedIn]);
 
   function upload(item, event) {
     const file = event.target.files[0];
@@ -28,9 +27,16 @@ export default function Checklist() {
     if (!file) return;
     const form = new FormData();
     form.append("file", file);
-    request(`/items/${item.id}/file`, { method: "POST", body: form });
+    request(`/items/${item.id}/file`, { method: "POST", form });
   }
 
+  if (!signedIn) {
+    return (
+      <p className="card">
+        <Link to={`/cuenta?volver=/lista/${id}`}>Ingrese a su cuenta</Link> para ver esta lista.
+      </p>
+    );
+  }
   if (!list) return <p className={error ? "error" : "muted"}>{error ?? "Cargando…"}</p>;
 
   const verified = list.items.filter((i) => i.verified_by);

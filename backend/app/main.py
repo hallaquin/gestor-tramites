@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from .routers import catalog
+from .routers import catalog, checklists
 from .seed import seed
 
 
@@ -26,3 +26,4 @@ def health():
 
 
 app.include_router(catalog.router)
+app.include_router(checklists.router)

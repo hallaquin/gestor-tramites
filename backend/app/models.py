@@ -1,4 +1,7 @@
-from sqlalchemy import ForeignKey, String, Text
+import uuid
+from datetime import datetime
+
+from sqlalchemy import JSON, ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 
 from .database import Base
@@ -98,3 +101,36 @@ class RequirementCondition(Base):
     option_value: Mapped[str] = mapped_column(String(40))
 
     question: Mapped[Question] = relationship()
+
+
+class Checklist(Base):
+    __tablename__ = "checklists"
+
+    # Used as the citizen's private link, so it must not be guessable.
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    procedure_id: Mapped[int] = mapped_column(ForeignKey("procedures.id"))
+    document_id: Mapped[str] = mapped_column(String(20))
+    answers: Mapped[dict] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(default=datetime.now)
+
+    procedure: Mapped[Procedure] = relationship()
+    items: Mapped[list["ChecklistItem"]] = relationship(order_by="ChecklistItem.id")
+
+
+class ChecklistItem(Base):
+    __tablename__ = "checklist_items"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    checklist_id: Mapped[str] = mapped_column(ForeignKey("checklists.id"))
+    requirement_id: Mapped[int] = mapped_column(ForeignKey("requirements.id"))
+    verified_by: Mapped[str | None] = mapped_column(String(150))
+    file_name: Mapped[str | None] = mapped_column(String(150))
+    file_path: Mapped[str | None] = mapped_column(String(100))
+    file_sha256: Mapped[str | None] = mapped_column(String(64))
+
+    requirement: Mapped[Requirement] = relationship()
+
+    @property
+    def done(self) -> bool:
+        """Done only when the State already has it or its file was uploaded."""
+        return bool(self.verified_by or self.file_path)

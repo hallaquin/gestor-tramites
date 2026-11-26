@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from .rate_limit import ApiRateLimitMiddleware
 from .routers import catalog, checklists
 from .seed import seed
 
@@ -18,6 +19,9 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan,
 )
+
+
+app.add_middleware(ApiRateLimitMiddleware)
 
 
 @app.get("/api/health", tags=["Sistema"])

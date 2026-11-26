@@ -1,30 +1,66 @@
 import { useState } from "react";
+import DocumentInput, { EMPTY_DOCUMENT, toApiDocument } from "./DocumentInput.jsx";
+
+function errorMessage(body) {
+  const detail = body?.detail;
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail)) return detail.map((d) => d.msg.replace(/^Value error, /, "")).join(". ");
+  return "No fue posible consultar los requisitos.";
+}
+
+function RequirementList({ title, items, verified }) {
+  if (!items.length) return null;
+  return (
+    <div className={`card ${verified ? "verified" : ""}`}>
+      <h2>{title}</h2>
+      <ul className="procedure-list">
+        {items.map((r) => (
+          <li key={r.id} className="requirement">
+            {verified ? `✓ ${r.name}` : r.name}
+            {verified && <span className="muted">Verificado por {r.verified_by}</span>}
+            {!verified && r.description && <span className="muted">{r.description}</span>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 export default function Questionnaire({ slug, questions }) {
   const [answers, setAnswers] = useState({});
-  const [requirements, setRequirements] = useState(null);
+  const [idDocument, setIdDocument] = useState(EMPTY_DOCUMENT);
+  const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
 
   const complete = questions.every((q) => answers[q.key]);
 
+  // Any change makes the previous list stale.
   function answer(key, value) {
     setAnswers({ ...answers, [key]: value });
-    setRequirements(null); // the previous list no longer matches
+    setResult(null);
+  }
+
+  function changeDocument(value) {
+    setIdDocument(value);
+    setResult(null);
   }
 
   async function submit(e) {
     e.preventDefault();
     setError(null);
+    const document = idDocument.number.trim() ? toApiDocument(idDocument) : null;
     try {
       const res = await fetch(`/api/procedures/${slug}/requirements`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ answers }),
+        body: JSON.stringify({ answers, document }),
       });
-      if (!res.ok) throw new Error();
-      setRequirements(await res.json());
-    } catch {
-      setError("No fue posible consultar los requisitos.");
+      const body = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(errorMessage(body));
+      setResult(body);
+    } catch (err) {
+      setResult(null);
+      setError(err.message);
     }
   }
 
@@ -46,21 +82,21 @@ export default function Questionnaire({ slug, questions }) {
             </div>
           </fieldset>
         ))}
+        <div className="form-field">
+          <DocumentInput value={idDocument} onChange={changeDocument} />
+          <span className="muted note">Permite saber qué documentos ya están consignados.</span>
+        </div>
         {error && <p className="error">{error}</p>}
         <button className="btn" disabled={!complete}>Consultar requisitos</button>
       </form>
 
-      {requirements && (
-        <div className="card" aria-live="polite">
-          <h2>Por consignar</h2>
-          <ul className="procedure-list">
-            {requirements.map((r) => (
-              <li key={r.id} className="requirement">
-                {r.name}
-                {r.description && <span className="muted">{r.description}</span>}
-              </li>
-            ))}
-          </ul>
+      {result && (
+        <div aria-live="polite">
+          {result.interop_failed && (
+            <p className="error">No fue posible verificar el documento. Se muestran todos los requisitos.</p>
+          )}
+          <RequirementList title="Ya consignado" items={result.verified} verified />
+          <RequirementList title="Por consignar" items={result.pending} />
         </div>
       )}
     </>

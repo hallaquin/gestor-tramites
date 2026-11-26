@@ -7,7 +7,7 @@ from ..auth import audit, current_user, require_institution
 from ..content import Strict, VersionContent
 from ..database import get_db
 from ..models import AuditLog, Institution, Procedure, User
-from ..publish import publish_version
+from ..publish import has_changes, publish_version
 from ..text import normalize
 
 router = APIRouter(prefix="/api/admin", tags=["Gestión institucional"])
@@ -71,6 +71,8 @@ def new_version(procedure_id: int, content: VersionContent, user: User = Depends
                 db: Session = Depends(get_db)):
     """Content is validated first; if it fails nothing is stored."""
     p = owned(db, procedure_id, user)
+    if not has_changes(p, content):
+        raise HTTPException(409, "No hay cambios respecto a la versión actual")
     version = publish_version(db, p, content, user.username)
     audit(db, user.username, "NEW_VERSION", f"{p.name} v{version.number}: {content.change_note}")
     db.commit()

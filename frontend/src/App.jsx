@@ -1,3 +1,5 @@
+import Catalog from "./pages/Catalog.jsx";
+
 export default function App() {
   return (
     <>
@@ -7,7 +9,7 @@ export default function App() {
         <span className="brand">Gestor de Trámites</span>
       </header>
       <main className="container">
-        <h1>Consulta de trámites</h1>
+        <Catalog />
       </main>
     </>
   );

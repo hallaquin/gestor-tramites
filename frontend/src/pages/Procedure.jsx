@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import Questionnaire from "../components/Questionnaire.jsx";
 
 export default function Procedure() {
   const { slug } = useParams();
@@ -56,6 +57,8 @@ export default function Procedure() {
           </p>
         ))}
       </div>
+
+      <Questionnaire key={procedure.slug} slug={procedure.slug} questions={procedure.questions} />
 
       <p className="muted note">Datos de ejemplo. Confirme con la institución.</p>
     </section>

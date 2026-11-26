@@ -44,6 +44,17 @@ h1 { font-size: 1.6rem; margin: 0.5rem 0 1rem; }
 .sheet dd { margin: 0.2rem 0 0; font-weight: 600; }
 .note { font-size: 0.85rem; }
 
+fieldset { border: 0; margin: 1rem 0; padding: 0; }
+legend { font-weight: 600; margin-bottom: 0.5rem; }
+.options { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.options label { position: relative; padding: 0.5rem 0.9rem; border: 1px solid var(--border); border-radius: 999px; cursor: pointer; }
+.options input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.options .selected { background: var(--header); border-color: var(--header); color: #fff; }
+.options label:has(input:focus-visible) { outline: 2px solid var(--header); outline-offset: 2px; }
+.btn { font: inherit; font-weight: 600; padding: 0.7rem 1.2rem; border: 0; border-radius: 8px; background: var(--header); color: #fff; cursor: pointer; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.requirement { display: grid; gap: 0.15rem; padding: 0.65rem 0; }
+
 @media (max-width: 480px) {
   .topbar { gap: 0.6rem; }
   .gov-logo { height: 24px; }

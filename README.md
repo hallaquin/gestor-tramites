@@ -107,6 +107,17 @@ Si la construcción no logra descargar dependencias (por ejemplo, con una VPN ac
 
 Para escanear el QR desde un teléfono, defina `PUBLIC_URL=http://<IP-del-PC>:8081` en `.env`.
 
+### Datos de demostración
+
+Con el sistema en marcha, este comando carga datos ficticios (cuentas ciudadanas y solicitudes en revisión, aprobada y rechazada).
+Requiere Python 3 en el equipo:
+
+```bash
+python3 scripts/demo_data.py
+```
+
+Para empezar de cero: `docker compose down -v` y volver a levantar.
+
 ### Si Docker no puede crear la red (Canaima GNU/Linux)
 
 Si al levantar aparece `failed to create network ... iptables failed`, use el archivo que trabaja

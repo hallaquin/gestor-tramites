@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
 from ..database import get_db
@@ -6,6 +6,7 @@ from ..interop_client import fetch_records
 from ..models import Checklist, ChecklistItem
 from ..rules import RuleError, applicable_requirements, check_answers
 from ..schemas import ChecklistIn
+from ..uploads import delete_upload, save_upload
 from .catalog import get_procedure
 
 router = APIRouter(prefix="/api", tags=["Lista de requisitos"])
@@ -62,3 +63,37 @@ def create_checklist(slug: str, data: ChecklistIn, db: Session = Depends(get_db)
 @router.get("/checklists/{checklist_id}")
 def read_checklist(checklist_id: str, db: Session = Depends(get_db)):
     return view(get_checklist(db, checklist_id))
+
+
+def get_uploadable_item(checklist: Checklist, item_id: int) -> ChecklistItem:
+    item = next((i for i in checklist.items if i.id == item_id), None)
+    if not item:
+        raise HTTPException(404, "Requisito no encontrado")
+    if item.verified_by:
+        raise HTTPException(409, "Este documento ya está consignado")
+    if not item.requirement.accepts_upload:
+        raise HTTPException(409, "Este requisito se presenta en taquilla")
+    return item
+
+
+@router.post("/checklists/{checklist_id}/items/{item_id}/file")
+def upload_file(checklist_id: str, item_id: int, file: UploadFile, db: Session = Depends(get_db)):
+    checklist = get_checklist(db, checklist_id)
+    item = get_uploadable_item(checklist, item_id)
+    previous = item.file_path
+    item.file_name, item.file_path, item.file_sha256 = save_upload(file)
+    db.commit()
+    delete_upload(previous)
+    return view(checklist)
+
+
+@router.delete("/checklists/{checklist_id}/items/{item_id}/file")
+def remove_file(checklist_id: str, item_id: int, db: Session = Depends(get_db)):
+    checklist = get_checklist(db, checklist_id)
+    item = get_uploadable_item(checklist, item_id)
+    previous = item.file_path
+    item.file_name = item.file_path = item.file_sha256 = None
+    db.commit()
+    delete_upload(previous)
+    return view(checklist)
+

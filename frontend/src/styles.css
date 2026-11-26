@@ -22,6 +22,10 @@ h1 { font-size: 1.6rem; margin: 0.5rem 0 1rem; }
 .brand { padding-left: 1rem; border-left: 1px solid rgba(255, 255, 255, 0.3); font-weight: 700; font-size: 1.15rem; }
 .container { max-width: 880px; margin: 0 auto; padding: 1rem 16px 3rem; }
 
+.search {
+  font: inherit; width: 100%; padding: 0.7rem 0.8rem; margin-bottom: 1rem;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--surface);
+}
 .muted { color: var(--muted); margin: 0; }
 .error { color: #7d2a23; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: 1rem; }

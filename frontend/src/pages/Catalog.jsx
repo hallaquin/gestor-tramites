@@ -1,21 +1,37 @@
 import { useEffect, useState } from "react";
 
 export default function Catalog() {
+  const [query, setQuery] = useState("");
   const [institutions, setInstitutions] = useState(null);
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    fetch("/api/procedures")
-      .then((res) => (res.ok ? res.json() : Promise.reject()))
-      .then(setInstitutions)
-      .catch(() => setError("No fue posible cargar los trámites."));
-  }, []);
+    let stale = false; // ignore answers to a previous search
+    const timer = setTimeout(() => {
+      fetch(`/api/procedures?${new URLSearchParams({ q: query })}`)
+        .then((res) => (res.ok ? res.json() : Promise.reject()))
+        .then((data) => {
+          if (stale) return;
+          setInstitutions(data);
+          setError(null);
+        })
+        .catch(() => !stale && setError("No fue posible cargar los trámites."));
+    }, 250);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [query]);
 
   return (
     <section>
       <h1>Consulta de trámites</h1>
+      <input type="search" className="search" aria-label="Buscar por palabra clave"
+             placeholder="Buscar por palabra clave" value={query}
+             onChange={(e) => setQuery(e.target.value)} />
       {error && <p className="error">{error}</p>}
       {!institutions && !error && <p className="muted">Cargando…</p>}
+      {institutions?.length === 0 && <p className="muted">Sin resultados.</p>}
 
       {institutions?.map((institution) => (
         <div className="card" key={institution.acronym}>

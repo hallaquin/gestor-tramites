@@ -93,6 +93,8 @@ textarea { resize: vertical; }
 .danger { color: #a83a32; }
 @media (max-width: 640px) { .two { grid-template-columns: 1fr; } }
 
+.admin-row { padding: 0.4rem 0; flex-wrap: nowrap; }
+
 @media (max-width: 480px) {
   .topbar { gap: 0.6rem; }
   .gov-logo { height: 24px; }

@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { adminApi, session } from "../adminApi.js";
 import AdminLogin from "../components/AdminLogin.jsx";
+import AdminPanel from "../components/AdminPanel.jsx";
 
 export default function Admin() {
   const [auth, setAuth] = useState(() => session.get());
@@ -13,13 +14,5 @@ export default function Admin() {
 
   if (!auth) return <AdminLogin onLogin={setAuth} />;
 
-  return (
-    <section>
-      <div className="row">
-        <h1>{auth.user.institution ?? "Todas las instituciones"}</h1>
-        <button className="btn btn-light" onClick={logout}>Cerrar sesión</button>
-      </div>
-      <p className="muted">{auth.user.full_name}</p>
-    </section>
-  );
+  return <AdminPanel user={auth.user} onLogout={logout} />;
 }

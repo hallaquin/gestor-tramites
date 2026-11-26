@@ -97,6 +97,7 @@ export default function Questionnaire({ slug, questions }) {
           )}
           <RequirementList title="Ya consignado" items={result.verified} verified />
           <RequirementList title="Por consignar" items={result.pending} />
+          <RequirementList title="Presentar en taquilla" items={result.in_person} />
         </div>
       )}
     </>

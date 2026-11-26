@@ -2,13 +2,14 @@ import { useCallback, useEffect, useState } from "react";
 import { adminApi } from "../adminApi.js";
 import ProcedureForm from "./ProcedureForm.jsx";
 import CitizenAccounts from "./CitizenAccounts.jsx";
+import Applications from "./Applications.jsx";
 import { formatDate } from "../utils.js";
 
 export default function AdminPanel({ user, onLogout }) {
   const [procedures, setProcedures] = useState([]);
   const [log, setLog] = useState([]);
   const [editing, setEditing] = useState(null);
-  const [tab, setTab] = useState("procedures");
+  const [tab, setTab] = useState("applications");
   const [error, setError] = useState(null);
 
   const onError = useCallback(
@@ -43,13 +44,14 @@ export default function AdminPanel({ user, onLogout }) {
       {error && <p className="error" role="alert">{error}</p>}
 
       <div className="tabs">
-        {[["procedures", "Trámites"], ...(user.manages_citizens ? [["citizens", "Ciudadanos"]] : [])].map(([key, label]) => (
+        {[["applications", "Solicitudes"], ["procedures", "Trámites"], ...(user.manages_citizens ? [["citizens", "Ciudadanos"]] : [])].map(([key, label]) => (
           <button key={key} className={`btn ${tab === key ? "" : "btn-light"}`} onClick={() => { setTab(key); load(); }}>
             {label}
           </button>
         ))}
       </div>
 
+      {tab === "applications" && <Applications onError={onError} onChange={load} />}
       {tab === "citizens" && <CitizenAccounts onError={onError} />}
 
       {tab === "procedures" && <div className="card">

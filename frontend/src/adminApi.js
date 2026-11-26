@@ -37,10 +37,11 @@ function describe(error) {
   return `${FIELDS[field] ?? "Dato"}: vacío, demasiado corto o fuera de los límites`;
 }
 
-async function request(path, { method, body } = {}) {
+async function request(path, { method, body, blob } = {}) {
   const headers = { Authorization: `Bearer ${session.get()?.token}` };
   if (body) headers["Content-Type"] = "application/json";
   const res = await fetch(`/api/admin${path}`, { method, headers, body: body && JSON.stringify(body) });
+  if (blob && res.ok) return res.blob();
   const data = res.status === 204 ? null : await res.json().catch(() => null);
   if (!res.ok) {
     const detail = data?.detail;
@@ -59,6 +60,10 @@ export const adminApi = {
   create: (body) => request("/procedures", { method: "POST", body }),
   publish: (id, body) => request(`/procedures/${id}/versions`, { method: "POST", body }),
   audit: () => request("/audit"),
+  applications: () => request("/applications"),
+  application: (id) => request(`/applications/${id}`),
+  decide: (id, body) => request(`/applications/${id}/decision`, { method: "POST", body }),
+  file: (id, item) => request(`/applications/${id}/items/${item}/file`, { blob: true }),
   createCitizen: (body) => request("/citizens", { method: "POST", body }),
   resetCitizen: (body) => request("/citizens/reset", { method: "POST", body }),
 };

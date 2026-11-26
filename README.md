@@ -92,6 +92,18 @@ Si la construcción no logra descargar dependencias (por ejemplo, con una VPN ac
 
 Para escanear el QR desde un teléfono, defina `PUBLIC_URL=http://<IP-del-PC>:8081` en `.env`.
 
+### Si Docker no puede crear la red (Canaima GNU/Linux)
+
+Si al levantar aparece `failed to create network ... iptables failed`, use el archivo que trabaja
+con la red del equipo y no crea redes de Docker:
+
+```bash
+docker compose -f docker-compose.host.yml up --build
+```
+
+La aplicación queda igualmente en <http://localhost:8081>. Para detenerla:
+`docker compose -f docker-compose.host.yml down`. Esta modalidad es solo para Linux.
+
 ### Sin Docker
 
 ```bash

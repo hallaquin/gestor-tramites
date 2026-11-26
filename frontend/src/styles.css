@@ -1,0 +1,29 @@
+:root {
+  --header: #2b2f36;
+  --bg: #f4f4f5;
+  --surface: #ffffff;
+  --text: #1f2328;
+  --muted: #6b7079;
+  --border: #dcdee2;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); }
+h1 { font-size: 1.6rem; margin: 0.5rem 0 1rem; }
+
+.topbar {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 1rem;
+  padding: 0.75rem 16px; background: var(--header); color: #fff;
+}
+.gov-logo { height: 34px; width: auto; display: block; }
+.brand { padding-left: 1rem; border-left: 1px solid rgba(255, 255, 255, 0.3); font-weight: 700; font-size: 1.15rem; }
+.container { max-width: 880px; margin: 0 auto; padding: 1rem 16px 3rem; }
+
+@media (max-width: 480px) {
+  .topbar { gap: 0.6rem; }
+  .gov-logo { height: 24px; }
+  .brand { padding-left: 0.6rem; font-size: 1rem; }
+}

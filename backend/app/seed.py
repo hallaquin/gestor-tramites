@@ -2,7 +2,16 @@
 from sqlalchemy import select
 
 from .database import Base, SessionLocal, engine
-from .models import Institution, Office, Procedure
+from .models import (
+    Institution,
+    Office,
+    Procedure,
+    Question,
+    QuestionOption,
+    Requirement,
+    RequirementCondition,
+)
+from .seed_rules import RULES
 
 INSTITUTIONS = {
     "SAIME": "Servicio Administrativo de Identificación, Migración y Extranjería",
@@ -50,6 +59,24 @@ PROCEDURES = [
 ]
 
 
+def add_rules(procedure: Procedure) -> None:
+    question_data, requirement_data = RULES[procedure.slug]
+    questions = {
+        q["key"]: Question(key=q["key"], text=q["text"], position=n,
+                           options=[QuestionOption(value=v, label=l) for v, l in q["options"]])
+        for n, q in enumerate(question_data)
+    }
+    procedure.questions = list(questions.values())
+    procedure.requirements = [
+        Requirement(position=n, name=r["name"], description=r["description"], conditions=[
+            RequirementCondition(question=questions[key], option_value=value)
+            for key, values in r["conditions"].items()
+            for value in values
+        ])
+        for n, r in enumerate(requirement_data)
+    ]
+
+
 def seed() -> None:
     Base.metadata.create_all(engine)
     with SessionLocal() as db:
@@ -62,10 +89,12 @@ def seed() -> None:
         db.add_all(institutions.values())
         for acronym, slug, name, category, summary, keywords in PROCEDURES:
             response_time, cost, validity, channel = DETAILS[slug]
-            db.add(Procedure(institution=institutions[acronym], slug=slug, name=name,
+            procedure = Procedure(institution=institutions[acronym], slug=slug, name=name,
                              category=category, summary=summary, keywords=keywords,
                              response_time=response_time, cost=cost, validity=validity,
-                             channel=channel))
+                             channel=channel)
+            add_rules(procedure)
+            db.add(procedure)
         db.commit()
         print(f"Seed: {len(INSTITUTIONS)} institutions, {len(PROCEDURES)} procedures.")
 

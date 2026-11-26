@@ -42,7 +42,55 @@ class Procedure(Base):
     channel: Mapped[str] = mapped_column(String(100))
 
     institution: Mapped[Institution] = relationship(back_populates="procedures")
+    questions: Mapped[list["Question"]] = relationship(order_by="Question.position")
+    requirements: Mapped[list["Requirement"]] = relationship(order_by="Requirement.position")
 
     @validates("keywords")
     def normalize_keywords(self, key: str, value: str) -> str:
         return normalize(value)
+
+
+class Question(Base):
+    __tablename__ = "questions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    procedure_id: Mapped[int] = mapped_column(ForeignKey("procedures.id"))
+    key: Mapped[str] = mapped_column(String(40))
+    text: Mapped[str] = mapped_column(String(255))
+    position: Mapped[int]
+
+    options: Mapped[list["QuestionOption"]] = relationship(order_by="QuestionOption.id")
+
+
+class QuestionOption(Base):
+    __tablename__ = "question_options"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    question_id: Mapped[int] = mapped_column(ForeignKey("questions.id"))
+    value: Mapped[str] = mapped_column(String(40))
+    label: Mapped[str] = mapped_column(String(150))
+
+
+class Requirement(Base):
+    __tablename__ = "requirements"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    procedure_id: Mapped[int] = mapped_column(ForeignKey("procedures.id"))
+    position: Mapped[int]
+    name: Mapped[str] = mapped_column(String(200))
+    description: Mapped[str] = mapped_column(String(400), default="")
+
+    conditions: Mapped[list["RequirementCondition"]] = relationship()
+
+
+class RequirementCondition(Base):
+    """Rule row: the requirement depends on this answer to this question."""
+
+    __tablename__ = "requirement_conditions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    requirement_id: Mapped[int] = mapped_column(ForeignKey("requirements.id"))
+    question_id: Mapped[int] = mapped_column(ForeignKey("questions.id"))
+    option_value: Mapped[str] = mapped_column(String(40))
+
+    question: Mapped[Question] = relationship()

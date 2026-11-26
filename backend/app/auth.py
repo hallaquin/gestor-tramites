@@ -47,7 +47,8 @@ def require_institution(user: User, institution_id: int) -> None:
 
 
 def user_view(user: User) -> dict:
-    return {"username": user.username, "full_name": user.full_name,
+    return {"manages_citizens": user.institution is None or user.institution.acronym == "SAIME",
+            "username": user.username, "full_name": user.full_name,
             "institution_id": user.institution_id,
             "institution": user.institution.acronym if user.institution else None}
 

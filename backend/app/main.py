@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from . import auth
 
 from .rate_limit import ApiRateLimitMiddleware
-from .routers import admin, catalog, checklists
+from .routers import accounts, admin, catalog, checklists
 from .seed import seed
 
 
@@ -35,3 +35,4 @@ app.include_router(catalog.router)
 app.include_router(checklists.router)
 app.include_router(auth.router)
 app.include_router(admin.router)
+app.include_router(accounts.router)

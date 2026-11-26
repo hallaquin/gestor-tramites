@@ -328,3 +328,7 @@ con **O**; preguntas distintas, con **Y**.
 - Logo del Gobierno y MinCyT: tomado del instructivo oficial del Hackathon.
 - Tipografías del sistema. `/docs` carga Swagger UI desde un CDN.
 - Asistente de inteligencia artificial usado en el desarrollo: Claude Code.
+
+## Presentación
+
+- [Diapositivas en PDF](docs/presentacion.pdf) ([versión editable](docs/presentacion.pptx))

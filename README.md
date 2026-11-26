@@ -2,7 +2,7 @@
 
 ## Participantes
 
-- Jorge Rincón
+- Jorge Rincón, desarrollador
 
 ## Descripción del proyecto
 

@@ -29,7 +29,10 @@ h1 { font-size: 1.6rem; margin: 0.5rem 0 1rem; }
 .muted { color: var(--muted); margin: 0; }
 .error { color: #7d2a23; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: 1rem; }
-.card h2 { font-size: 1.1rem; margin: 0; }
+.card summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; cursor: pointer; list-style: none; }
+.card summary::before { content: "▸"; color: var(--muted); }
+.card[open] summary::before { content: "▾"; }
+.card summary::-webkit-details-marker { display: none; }
 .procedure-list { list-style: none; margin: 0.75rem 0 0; padding: 0; }
 .procedure-list li { padding: 0.65rem 0; border-top: 1px solid var(--border); }
 

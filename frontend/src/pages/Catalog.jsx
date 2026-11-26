@@ -5,6 +5,8 @@ export default function Catalog() {
   const [institutions, setInstitutions] = useState(null);
   const [error, setError] = useState(null);
 
+  const searching = query.trim() !== "";
+
   useEffect(() => {
     let stale = false; // ignore answers to a previous search
     const timer = setTimeout(() => {
@@ -34,15 +36,18 @@ export default function Catalog() {
       {institutions?.length === 0 && <p className="muted">Sin resultados.</p>}
 
       {institutions?.map((institution) => (
-        <div className="card" key={institution.acronym}>
-          <h2>{institution.acronym}</h2>
-          <p className="muted">{institution.name}</p>
+        // Closed by default; opened while searching so matches are visible.
+        <details className="card" key={`${institution.acronym}-${searching}`} open={searching}>
+          <summary>
+            <strong>{institution.acronym}</strong>
+            <span className="muted">{institution.name}</span>
+          </summary>
           <ul className="procedure-list">
             {institution.procedures.map((p) => (
               <li key={p.slug}>{p.name}</li>
             ))}
           </ul>
-        </div>
+        </details>
       ))}
     </section>
   );

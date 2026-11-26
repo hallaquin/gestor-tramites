@@ -33,13 +33,17 @@ sus requisitos actualizados desde su propio acceso.
 - Lista guardada con precarga de documentos (PDF, JPG o PNG, hasta 5 MB).
 - Consignación (permite documentos faltantes, con confirmación) y revisión por la institución:
   aprobar, o rechazar con motivo para corregir y reenviar.
+- Requisitos que se entregan físicos (como el pasaporte anterior) marcados como
+  *Presentar en taquilla*, sin opción de cargar archivo.
+- Una sola solicitud en revisión por trámite; si los requisitos cambian antes de consignar,
+  se debe generar una lista nueva.
 - Comprobante con QR y PDF, firmado y verificable.
 - Acceso institucional: crear trámites, publicar versiones, historial y bitácora.
 - 5 trámites de 4 instituciones como datos semilla.
 
 **Fuera de alcance y limitaciones**
 
-- No hay conexión con servicios reales del Estado ni antivirus para los archivos.
+- No hay conexión con servicios reales del Estado.
 - La identidad depende de que el funcionario verifique la cédula; no hay verificación remota
   ni recuperación de clave por correo.
 - Los archivos se guardan sin cifrar en el servidor y no se analizan con antivirus.
@@ -291,6 +295,8 @@ con **O**; preguntas distintas, con **Y**.
 - Solo SAIME o el administrador crean cuentas; solo la institución del trámite ve la solicitud
   y sus archivos, que se descargan (no se muestran en el navegador). Crear cuentas, abrir
   archivos y decidir queda en la bitácora.
+- El funcionario que revisa ve el nombre y el documento completos del solicitante, porque debe
+  identificarlo.
 - Archivos bloqueados mientras la solicitud está en revisión o aprobada.
 - Bloqueo de 15 minutos tras 5 claves erradas y 300 peticiones por minuto por IP.
 - Archivos validados por tamaño, extensión y contenido real, y renombrados al azar.

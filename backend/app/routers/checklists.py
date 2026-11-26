@@ -3,13 +3,14 @@ import json
 import secrets
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, HTTPException, Response, UploadFile
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..interop_client import fetch_records
 from ..models import Checklist, ChecklistItem
+from ..receipt import PUBLIC_URL, qr_png, receipt_pdf
 from ..rules import RuleError, applicable_requirements, check_answers
 from ..schemas import ChecklistIn
 from ..security import sign
@@ -169,4 +170,27 @@ def verify(code: str, s: str = "", db: Session = Depends(get_db)):
         "done": sum(i.done for i in uploadable),
         "total": len(uploadable),
     }
+
+
+def issued_checklist(db: Session, checklist_id: str) -> Checklist:
+    checklist = get_checklist(db, checklist_id)
+    if not checklist.code:
+        raise HTTPException(409, "Primero genere el comprobante")
+    return checklist
+
+
+@router.get("/checklists/{checklist_id}/qr.png")
+def receipt_qr(checklist_id: str, db: Session = Depends(get_db)):
+    checklist = issued_checklist(db, checklist_id)
+    return Response(qr_png(PUBLIC_URL + verification_path(checklist)), media_type="image/png")
+
+
+@router.get("/checklists/{checklist_id}/receipt.pdf")
+def download_receipt(checklist_id: str, db: Session = Depends(get_db)):
+    checklist = issued_checklist(db, checklist_id)
+    return Response(
+        receipt_pdf(checklist, PUBLIC_URL + verification_path(checklist)),
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{checklist.code}.pdf"'},
+    )
 

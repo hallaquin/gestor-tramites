@@ -220,3 +220,33 @@ def download_receipt(checklist_id: str, db: Session = Depends(get_db),
         headers={"Content-Disposition": f'attachment; filename="{checklist.code}.pdf"'},
     )
 
+
+
+@router.get("/citizen/checklists", tags=["Ciudadano"])
+def my_checklists(db: Session = Depends(get_db), citizen: Citizen = Depends(current_citizen)):
+    lists = db.scalars(select(Checklist).where(Checklist.citizen_id == citizen.id)
+                       .order_by(Checklist.created_at.desc()))
+    return [
+        {"id": c.id, "procedure": c.version.procedure.name, "status": c.status, "reason": c.reason,
+         "done": sum(i.done for i in c.items), "total": sum(i.done or i.accepts_upload for i in c.items)}
+        for c in lists
+    ]
+
+
+@router.post("/checklists/{checklist_id}/submit")
+def submit(checklist_id: str, db: Session = Depends(get_db), citizen: Citizen = Depends(current_citizen)):
+    """Sends the application to the institution. Missing documents are allowed."""
+    checklist = get_checklist(db, checklist_id, citizen)
+    require_editable(checklist)
+    procedure = checklist.version.procedure
+    if procedure.current.number != checklist.version.number:
+        raise HTTPException(409, "Los requisitos cambiaron. Genere una lista nueva")
+    pending = db.scalars(select(Checklist).where(Checklist.citizen_id == citizen.id,
+                                                 Checklist.status == "SUBMITTED"))
+    if any(c.version.procedure_id == procedure.id for c in pending):
+        raise HTTPException(409, "Ya tiene una solicitud en revisión para este trámite")
+    checklist.status = "SUBMITTED"
+    checklist.reason = ""
+    checklist.submitted_at = datetime.now().replace(microsecond=0)
+    db.commit()
+    return view(checklist)

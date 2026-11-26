@@ -1,4 +1,4 @@
-import { Link, Route, Routes } from "react-router-dom";
+import { Link, NavLink, Route, Routes } from "react-router-dom";
 import Catalog from "./pages/Catalog.jsx";
 import Procedure from "./pages/Procedure.jsx";
 import Checklist from "./pages/Checklist.jsx";
@@ -16,8 +16,8 @@ export default function App() {
              alt="República Bolivariana de Venezuela · Ministerio del Poder Popular para Ciencia y Tecnología" />
         <Link to="/" className="brand">Gestor de Trámites</Link>
         <nav className="header-links">
-          <Link to="/cuenta">{citizen ? "Mi cuenta" : "Ingresar"}</Link>
-          <Link to="/admin">Acceso institucional</Link>
+          <NavLink to="/cuenta">{citizen ? "Mi cuenta" : "Ingresar"}</NavLink>
+          <NavLink to="/admin">Acceso institucional</NavLink>
         </nav>
       </header>
       <main className="container">

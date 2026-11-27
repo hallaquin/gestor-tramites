@@ -26,6 +26,8 @@ export default function Checklist() {
     const file = event.target.files[0];
     event.target.value = "";
     if (!file) return;
+    if (file.size > 5 * 1024 * 1024) return setError("El archivo es muy grande. Máximo 5 MB.");
+    if (!/\.(pdf|jpe?g|png)$/i.test(file.name)) return setError("Solo se aceptan fotos (JPG, PNG) o PDF.");
     const form = new FormData();
     form.append("file", file);
     request(`/items/${item.id}/file`, { method: "POST", form });
@@ -53,7 +55,7 @@ export default function Checklist() {
       <Link to={`/tramite/${list.procedure.slug}`} className="back">← Volver</Link>
       <h1>{list.procedure.name}: requisitos</h1>
       <p className="muted">Solicitante: {list.document_id}</p>
-      <progress className="progress" value={done} max={total} />
+      <progress className="progress" value={done} max={total} aria-label="Documentos listos" />
       <p>{done} de {total} documentos listos</p>
       {error && <p className="error" role="alert">{error}</p>}
       {list.outdated && (
@@ -65,7 +67,7 @@ export default function Checklist() {
 
       {verified.length > 0 && (
         <div className="card verified">
-          <h2>Ya consignado</h2>
+          <h2>Ya lo tenemos</h2>
           <ul className="procedure-list">
             {verified.map((i) => (
               <li key={i.id} className="requirement">
@@ -79,14 +81,14 @@ export default function Checklist() {
 
       {pending.length > 0 && (
         <div className="card">
-          <h2>Por consignar</h2>
+          <h2>Le falta</h2>
           <ul className="procedure-list">
             {pending.map((i) => (
               <li key={i.id} className="requirement">
-                <strong>{i.done ? "✓" : "○"} {i.name}</strong>
+                <strong><span aria-hidden="true">{i.done ? "✓" : "○"}</span> {i.name}</strong>
                 {i.description && <span className="muted">{i.description}</span>}
                 {locked ? (
-                  <span className="muted">{i.file_name ?? "No consignado"}</span>
+                  <span className="muted">{i.file_name ?? "Sin archivo"}</span>
                 ) : i.file_name ? (
                   <span className="file-row">
                     {i.file_name}
@@ -95,19 +97,22 @@ export default function Checklist() {
                     </button>
                   </span>
                 ) : (
-                  <input type="file" accept=".pdf,.jpg,.jpeg,.png" aria-label={`Cargar ${i.name}`}
-                         onChange={(e) => upload(i, e)} />
+                  <label className="btn upload">
+                    Subir foto o PDF
+                    <input type="file" accept=".pdf,.jpg,.jpeg,.png" aria-label={`Subir ${i.name}`}
+                           className="sr-only" onChange={(e) => upload(i, e)} />
+                  </label>
                 )}
               </li>
             ))}
           </ul>
-          <p className="muted note">PDF, JPG o PNG. Máximo 5 MB.</p>
+          <p className="muted note">Foto o PDF, hasta 5 MB.</p>
         </div>
       )}
 
       {inPerson.length > 0 && (
         <div className="card">
-          <h2>Presentar en taquilla</h2>
+          <h2>Lleve a la oficina</h2>
           <ul className="procedure-list">
             {inPerson.map((i) => <li key={i.id} className="requirement">{i.name}</li>)}
           </ul>

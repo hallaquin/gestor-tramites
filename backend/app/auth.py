@@ -55,7 +55,7 @@ def user_view(user: User) -> dict:
 
 @router.post("/login")
 def login(data: LoginIn, request: Request, db: Session = Depends(get_db)):
-    key = check_login_allowed(request)
+    key = check_login_allowed(request, "official")
     user = db.scalar(select(User).where(User.username == data.username.strip().lower()))
     valid = verify_password(data.password, user.password_hash if user else DUMMY_HASH)
     if not user or not valid:

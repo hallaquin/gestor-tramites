@@ -31,7 +31,7 @@ def get_checklist(db: Session, checklist_id: str, citizen: Citizen) -> Checklist
 
 def require_editable(checklist: Checklist) -> None:
     if checklist.status in ("SUBMITTED", "APPROVED"):
-        raise HTTPException(409, "La solicitud ya fue consignada; no se pueden cambiar sus archivos")
+        raise HTTPException(409, "La solicitud ya fue enviada; no se pueden cambiar sus archivos")
 
 
 def signature_for(checklist: Checklist) -> str:
@@ -124,7 +124,7 @@ def get_uploadable_item(checklist: Checklist, item_id: int) -> ChecklistItem:
     if not item:
         raise HTTPException(404, "Requisito no encontrado")
     if item.verified_by:
-        raise HTTPException(409, "Este documento ya está consignado")
+        raise HTTPException(409, "El Estado ya tiene este documento")
     if not item.accepts_upload:
         raise HTTPException(409, "Este requisito se presenta en taquilla")
     return item

@@ -15,8 +15,9 @@ SIGNATURES = {".pdf": b"%PDF-", ".png": b"\x89PNG\r\n\x1a\n",
 
 def save_upload(file: UploadFile) -> tuple[str, str, str]:
     """Returns (original name, stored name, sha256)."""
-    original = Path(file.filename or "").name[:150]
-    extension = Path(original).suffix.lower()
+    name = Path(file.filename or "").name
+    extension = Path(name).suffix.lower()
+    original = Path(name).stem[:140] + extension  # shorten long names without losing the extension
     if extension not in SIGNATURES:
         raise HTTPException(415, "Formato no permitido. Suba un PDF, JPG o PNG")
     limit = MAX_UPLOAD_MB * 1024 * 1024

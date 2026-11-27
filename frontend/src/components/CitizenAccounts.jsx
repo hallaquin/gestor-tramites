@@ -34,12 +34,14 @@ export default function CitizenAccounts({ onError }) {
         <DocumentInput value={idDocument} onChange={setIdDocument} />
         <label>
           Nombre y apellido
-          <input minLength={3} value={name} onChange={(e) => setName(e.target.value)} />
+          <input minLength={3} maxLength={60} value={name}
+                 onChange={(e) => setName(e.target.value.replace(/[^\p{L}\p{M} '’.-]/gu, ""))} />
         </label>
         <div className="actions">
           <button className="btn" disabled={name.trim().length < 3 || !idDocument.number}>Crear cuenta</button>
           <button type="button" className="btn btn-light" disabled={!idDocument.number}
-                  onClick={() => run(() => adminApi.resetCitizen(toApiDocument(idDocument)))}>
+                  onClick={() => window.confirm("¿Restablecer la clave de este ciudadano?")
+                    && run(() => adminApi.resetCitizen(toApiDocument(idDocument)))}>
             Restablecer clave
           </button>
         </div>

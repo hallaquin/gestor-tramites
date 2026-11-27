@@ -26,10 +26,10 @@ export default function Procedure() {
   }
 
   const sheet = [
-    ["Tiempo de respuesta", procedure.response_time],
-    ["Costo", procedure.cost],
-    ["Vigencia", procedure.validity],
-    ["Canal de atención", procedure.channel],
+    ["Tarda", procedure.response_time],
+    ["Cuesta", procedure.cost],
+    ["Dura", procedure.validity],
+    ["Se hace", procedure.channel],
   ];
 
   return (

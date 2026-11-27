@@ -3,7 +3,7 @@ from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -11,6 +11,7 @@ from ..auth import audit, current_user, require_institution
 from ..database import get_db
 from ..models import Checklist, User
 from ..uploads import UPLOAD_DIR
+from ..text import clean_text
 
 router = APIRouter(prefix="/api/admin/applications", tags=["Solicitudes"])
 
@@ -18,6 +19,11 @@ router = APIRouter(prefix="/api/admin/applications", tags=["Solicitudes"])
 class Decision(BaseModel):
     approve: bool
     reason: str = Field(default="", max_length=300)
+
+    @field_validator("reason")
+    @classmethod
+    def readable(cls, v: str) -> str:
+        return clean_text(v, min_letters=3) if v.strip() else ""
 
 
 def get_application(db: Session, application_id: str, user: User) -> Checklist:

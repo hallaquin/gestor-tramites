@@ -2,7 +2,7 @@
 import secrets
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import Field
+from pydantic import Field, field_validator
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
@@ -11,6 +11,7 @@ from ..database import get_db
 from ..models import Citizen, CitizenSession, User
 from ..schemas import Document
 from ..security import hash_password
+from ..text import person_name
 
 router = APIRouter(prefix="/api/admin/citizens", tags=["Cuentas de ciudadanos"])
 
@@ -19,7 +20,12 @@ ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
 
 class CitizenIn(Document):
-    name: str = Field(min_length=3, max_length=100)
+    name: str = Field(max_length=100)
+
+    @field_validator("name")
+    @classmethod
+    def valid_name(cls, v: str) -> str:
+        return person_name(v)
 
 
 def temporary_password() -> str:
@@ -43,7 +49,7 @@ def create_account(data: CitizenIn, user: User = Depends(account_manager), db: S
     if db.scalar(select(Citizen).where(Citizen.document_id == data.document_id)):
         raise HTTPException(409, "Ya existe una cuenta para este documento")
     password = temporary_password()
-    db.add(Citizen(document_id=data.document_id, name=" ".join(data.name.split()),
+    db.add(Citizen(document_id=data.document_id, name=data.name,
                    password_hash=hash_password(password), created_by=user.username))
     audit(db, user.username, "CREATE_CITIZEN", f"Cuenta creada para {data.document_id}")
     db.commit()

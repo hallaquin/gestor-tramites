@@ -1,10 +1,12 @@
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..auth import audit, current_user, require_institution
-from ..content import Strict, VersionContent
+from ..content import Plain, Strict, VersionContent, Words
 from ..database import get_db
 from ..models import AuditLog, Institution, Procedure, User
 from ..publish import has_changes, publish_version
@@ -15,10 +17,10 @@ router = APIRouter(prefix="/api/admin", tags=["Gestión institucional"])
 
 class ProcedureIn(Strict):
     institution_id: int
-    name: str = Field(min_length=3, max_length=200)
-    category: str = Field(min_length=3, max_length=50)
-    summary: str = Field(default="", max_length=1000)
-    keywords: str = Field(default="", max_length=255)
+    name: Annotated[str, Words] = Field(min_length=3, max_length=200)
+    category: Annotated[str, Words] = Field(min_length=3, max_length=50)
+    summary: Annotated[str, Plain] = Field(default="", max_length=1000)
+    keywords: Annotated[str, Plain] = Field(default="", max_length=255)
     content: VersionContent
 
 
@@ -85,6 +87,9 @@ def create_procedure(data: ProcedureIn, user: User = Depends(current_user),
     require_institution(user, data.institution_id)
     if not db.get(Institution, data.institution_id):
         raise HTTPException(404, "Institución no encontrada")
+    if db.scalar(select(Procedure).where(Procedure.institution_id == data.institution_id,
+                                         Procedure.name == data.name)):
+        raise HTTPException(409, "Ya existe un trámite con ese nombre")
     base = normalize(data.name).replace(" ", "-")[:90] or "tramite"
     slug, n = base, 2
     while db.scalar(select(Procedure).where(Procedure.slug == slug)):

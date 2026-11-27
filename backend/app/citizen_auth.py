@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
@@ -22,6 +22,13 @@ class CitizenLogin(Document):
 class PasswordChange(BaseModel):
     current_password: str = Field(max_length=128)
     new_password: str = Field(min_length=8, max_length=128)
+
+    @field_validator("new_password")
+    @classmethod
+    def not_trivial(cls, v: str) -> str:
+        if len(v.strip()) < 8 or len(set(v)) < 4:
+            raise ValueError("Esa clave es muy fácil. Mezcle letras y números")
+        return v
 
 
 def citizen_view(citizen: Citizen) -> dict:
@@ -52,7 +59,7 @@ def optional_citizen(authorization: str | None = Header(default=None),
 
 @router.post("/login")
 def login(data: CitizenLogin, request: Request, db: Session = Depends(get_db)):
-    ip_key = check_login_allowed(request)
+    ip_key = check_login_allowed(request, "citizen")
     document_key = f"citizen:{data.document_id}"
     if failed_login_limiter.retry_after(document_key):
         raise HTTPException(429, "Demasiados intentos para este documento. Intente más tarde.")

@@ -46,8 +46,9 @@ def client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
-def check_login_allowed(request: Request) -> str:
-    key = client_ip(request)
+def check_login_allowed(request: Request, scope: str) -> str:
+    # One counter per kind of login: a citizen sign-in must not clear the failures against officials.
+    key = f"{scope}-ip:{client_ip(request)}"
     wait = failed_login_limiter.retry_after(key)
     if wait:
         raise HTTPException(429, f"Demasiados intentos fallidos. Intente de nuevo en {(wait + 59) // 60} min.",

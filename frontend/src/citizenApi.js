@@ -39,7 +39,12 @@ export function useCitizen() {
 function message(body) {
   const detail = body?.detail;
   if (typeof detail === "string") return detail;
-  if (Array.isArray(detail)) return detail.map((d) => d.msg.replace(/^Value error, /, "")).join(". ");
+  // Only our own messages are in Spanish; the library's are replaced by a plain one.
+  if (Array.isArray(detail)) {
+    const ours = detail.filter((d) => d.msg.startsWith("Value error, "));
+    return ours.length ? ours.map((d) => d.msg.replace(/^Value error, /, "")).join(". ")
+      : "Revise los datos que escribió.";
+  }
   return "No fue posible completar la operación.";
 }
 

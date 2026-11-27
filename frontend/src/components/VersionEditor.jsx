@@ -65,7 +65,7 @@ export default function VersionEditor({ value, onChange }) {
         {FICHA.map(([field, label]) => (
           <label key={field}>
             {label}
-            <input required value={value[field]} onChange={(e) => set({ [field]: e.target.value })} />
+            <input required maxLength={100} value={value[field]} onChange={(e) => set({ [field]: e.target.value })} />
           </label>
         ))}
       </div>
@@ -76,11 +76,11 @@ export default function VersionEditor({ value, onChange }) {
           <div className="box" key={q.key}>
             <label>
               Pregunta {i + 1}
-              <input required minLength={3} value={q.text} onChange={(e) => setQuestion(i, { text: e.target.value })} />
+              <input required minLength={3} maxLength={255} value={q.text} onChange={(e) => setQuestion(i, { text: e.target.value })} />
             </label>
             {q.options.map((o, j) => (
               <div className="file-row" key={o.value}>
-                <input required placeholder={`Opción ${j + 1}`} className="option-input"
+                <input required maxLength={150} aria-label={`Opción ${j + 1}`} placeholder={`Opción ${j + 1}`} className="option-input"
                        value={o.label}
                        onChange={(e) => setQuestions(replaceAt(value.questions, i, { ...q, options: replaceAt(q.options, j, { ...o, label: e.target.value }) }))} />
                 {q.options.length > 2 && (
@@ -122,7 +122,7 @@ export default function VersionEditor({ value, onChange }) {
             <div className="two">
               <label>
                 Requisito
-                <input required minLength={3} value={r.name} onChange={(e) => setReq(i, { name: e.target.value })} />
+                <input required minLength={3} maxLength={200} value={r.name} onChange={(e) => setReq(i, { name: e.target.value })} />
               </label>
               <label>
                 Se valida por interoperabilidad
@@ -133,7 +133,7 @@ export default function VersionEditor({ value, onChange }) {
             </div>
             <label>
               Detalle (opcional)
-              <input value={r.description} onChange={(e) => setReq(i, { description: e.target.value })} />
+              <input maxLength={400} value={r.description} onChange={(e) => setReq(i, { description: e.target.value })} />
             </label>
             {value.questions.map((q, n) => (
               <div className="chips" key={q.key}>

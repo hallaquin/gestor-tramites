@@ -59,7 +59,7 @@ export default function Questionnaire({ slug, questions }) {
   return (
     <>
       <form className="card" onSubmit={submit}>
-        <h2>Datos de la solicitud</h2>
+        <h2>Responda estas preguntas</h2>
         {questions.map((q, index) => (
           <fieldset key={q.key}>
             <legend>{index + 1}. {q.text}</legend>
@@ -74,8 +74,8 @@ export default function Questionnaire({ slug, questions }) {
             </div>
           </fieldset>
         ))}
-        {error && <p className="error">{error}</p>}
-        <button className="btn" disabled={!complete}>Consultar requisitos</button>
+        {error && <p className="error" role="alert">{error}</p>}
+        <button className="btn" disabled={!complete}>Ver qué necesito</button>
       </form>
 
       {result && (
@@ -83,15 +83,15 @@ export default function Questionnaire({ slug, questions }) {
           {result.interop_failed && (
             <p className="error">No fue posible verificar el documento. Se muestran todos los requisitos.</p>
           )}
-          <RequirementList title="Ya consignado" items={result.verified} verified />
-          <RequirementList title="Por consignar" items={result.pending} />
-          <RequirementList title="Presentar en taquilla" items={result.in_person} />
+          <RequirementList title="Ya lo tenemos" items={result.verified} verified />
+          <RequirementList title="Usted debe traer" items={result.pending} />
+          <RequirementList title="Lleve a la oficina" items={result.in_person} />
           {signedIn ? (
-            <button type="button" className="btn" onClick={save}>Guardar lista y cargar documentos</button>
+            <button type="button" className="btn" onClick={save}>Guardar y subir documentos</button>
           ) : (
             <p className="card">
-              <Link to={`/cuenta?volver=/tramite/${slug}`}>Ingrese a su cuenta</Link> para saber qué
-              documentos ya están consignados, cargar los suyos y consignar.
+              <Link to={`/cuenta?volver=/tramite/${slug}`}>Ingrese a su cuenta</Link> para enviar
+              sus documentos.
             </p>
           )}
         </div>

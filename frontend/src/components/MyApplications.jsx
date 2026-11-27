@@ -14,7 +14,7 @@ export default function MyApplications() {
   return (
     <div className="card">
       <h2>Mis solicitudes</h2>
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
       {lists?.length === 0 && <p className="muted">Aún no tiene solicitudes. <Link to="/">Consultar trámites</Link></p>}
       <ul className="procedure-list">
         {lists?.map((l) => (

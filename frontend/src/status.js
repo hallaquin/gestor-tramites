@@ -1,5 +1,5 @@
 export const STATUS = {
-  DRAFT: "Sin consignar",
+  DRAFT: "Sin enviar",
   SUBMITTED: "En revisión",
   APPROVED: "Aprobada",
   REJECTED: "Rechazada",

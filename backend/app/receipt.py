@@ -49,7 +49,7 @@ def receipt_pdf(checklist: Checklist, url: str) -> bytes:
     pdf.set_y(max(pdf.get_y(), 55))
 
     items = checklist.items
-    section("Ya consignado", [f"{i.name}: verificado por {i.verified_by}"
+    section("Ya lo tiene el Estado", [f"{i.name}: verificado por {i.verified_by}"
                               for i in items if i.verified_by])
     section("Documentos cargados (llevar originales)",
             [i.name for i in items if i.file_path])

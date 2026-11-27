@@ -33,17 +33,17 @@ export default function Catalog() {
 
   return (
     <section>
-      <h1>Consulta de trámites</h1>
-      <input type="search" className="search" aria-label="Buscar por palabra clave"
-             placeholder="Buscar por palabra clave" value={query}
+      <h1>¿Qué trámite necesita?</h1>
+      <input type="search" className="search" aria-label="Buscar un trámite" maxLength={80}
+             placeholder="Escriba qué necesita. Ej: pasaporte" value={query}
              onChange={(e) => setQuery(e.target.value)} />
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
       {!institutions && !error && <p className="muted">Cargando…</p>}
       {institutions?.length === 0 && <p className="muted">Sin resultados.</p>}
 
       {shortcuts.length > 0 && (
         <>
-          <h2 className="section-title">Accesos directos</h2>
+          <h2 className="section-title">Los más buscados</h2>
           <ul className="shortcuts">
             {shortcuts.map((p) => (
               <li key={p.slug}>

@@ -50,7 +50,7 @@ export default function Applications({ onError, onChange }) {
         <button className="btn btn-light" onClick={() => setOpen(null)}>← Solicitudes</button>
         <h2>{open.procedure}</h2>
         <p>{open.citizen} · {open.document_id}<br />
-          <span className="muted">{STATUS[open.status]} · consignada el {formatDate(open.submitted_at)}</span></p>
+          <span className="muted">{STATUS[open.status]} · enviada el {formatDate(open.submitted_at)}</span></p>
         <ul className="procedure-list">
           {open.items.map((i) => (
             <li key={i.id} className="row admin-row">
@@ -58,7 +58,7 @@ export default function Applications({ onError, onChange }) {
                 {i.name}
                 <span className="muted">
                   {i.verified_by ? `Verificado por ${i.verified_by}`
-                    : i.file_name ?? (i.accepts_upload ? "No consignado" : "Se presenta en taquilla")}
+                    : i.file_name ?? (i.accepts_upload ? "Sin archivo" : "Se presenta en taquilla")}
                 </span>
               </span>
               {i.file_name && <button className="btn btn-light" onClick={() => download(i)}>Ver archivo</button>}

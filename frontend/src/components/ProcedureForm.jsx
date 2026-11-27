@@ -59,17 +59,17 @@ export default function ProcedureForm({ procedureId, onDone, onError }) {
                   {institutions.map((i) => <option key={i.id} value={i.id}>{i.acronym}</option>)}
                 </select>
               </label>
-              <label>Nombre del trámite<input required minLength={3} value={meta.name} onChange={set("name")} /></label>
-              <label>Categoría<input required minLength={3} value={meta.category} onChange={set("category")} /></label>
-              <label>Palabras clave<input value={meta.keywords} onChange={set("keywords")} /></label>
+              <label>Nombre del trámite<input required minLength={3} maxLength={200} value={meta.name} onChange={set("name")} /></label>
+              <label>Categoría<input required minLength={3} maxLength={50} value={meta.category} onChange={set("category")} /></label>
+              <label>Palabras clave<input maxLength={255} value={meta.keywords} onChange={set("keywords")} /></label>
             </div>
-            <label>Descripción<textarea rows={2} value={meta.summary} onChange={set("summary")} /></label>
+            <label>Descripción<textarea rows={2} maxLength={1000} value={meta.summary} onChange={set("summary")} /></label>
           </>
         )}
         <VersionEditor value={content} onChange={setContent} />
         <label>
           Motivo del cambio
-          <input required minLength={3} value={content.change_note}
+          <input required minLength={3} maxLength={255} value={content.change_note}
                  onChange={(e) => setContent({ ...content, change_note: e.target.value })} />
         </label>
         {error && <p className="error" role="alert">{error}</p>}

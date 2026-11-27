@@ -19,7 +19,7 @@ rechazadas.
 Esta aplicación es una fuente única y versionada de requisitos: el ciudadano busca un
 trámite, responde de 2 a 4 preguntas y ve solo lo que le aplica. Con su cuenta, creada en
 persona en SAIME, sabe qué documentos ya tiene el Estado, carga los suyos, genera un
-comprobante con QR y consigna la solicitud. La institución la aprueba o la rechaza, y mantiene
+comprobante con QR y envía la solicitud. La institución la aprueba o la rechaza, y mantiene
 sus requisitos actualizados desde su propio acceso.
 
 > Los nombres de instituciones y trámites son reales. Los requisitos, costos, plazos,
@@ -37,15 +37,17 @@ sus requisitos actualizados desde su propio acceso.
   clave temporal que debe cambiarse al primer ingreso.
 - Interoperabilidad simulada en un servicio independiente, solo con el documento de la sesión.
 - Lista guardada con precarga de documentos (PDF, JPG o PNG, hasta 5 MB).
-- Consignación (permite documentos faltantes, con confirmación) y revisión por la institución:
+- Envío de la solicitud (permite documentos faltantes, con confirmación) y revisión por la institución:
   aprobar, o rechazar con motivo para corregir y reenviar.
 - Requisitos que se entregan físicos (como el pasaporte anterior) marcados como
-  *Presentar en taquilla*, sin opción de cargar archivo.
-- Una sola solicitud en revisión por trámite; si los requisitos cambian antes de consignar,
+  *Lleve a la oficina*, sin opción de cargar archivo.
+- Una sola solicitud en revisión por trámite; si los requisitos cambian antes de enviarla,
   se debe generar una lista nueva.
 - Comprobante con QR y PDF, firmado y verificable.
 - Acceso institucional: crear trámites, publicar versiones, historial y bitácora.
 - 5 trámites de 4 instituciones como datos semilla.
+- Validación de lo que se escribe, también en el panel institucional, con mensajes en español.
+- Accesibilidad: letra grande, botones amplios, bordes visibles y palabras sencillas.
 
 **Fuera de alcance y limitaciones**
 
@@ -153,6 +155,15 @@ cd backend && .venv/bin/uvicorn app.main:app --port 8001
 cd frontend && npm install && npm run dev -- --port 5174
 ```
 
+### Pruebas
+
+```bash
+docker compose run --rm --no-deps -v "$PWD/backend/tests:/app/tests:ro" backend python -m unittest discover -s tests -t .
+```
+
+En equipos donde Docker no puede crear redes, agregue `-f docker-compose.host.yml` después de
+`docker compose`.
+
 ## Datos de prueba
 
 | Usuario | Clave              | Alcance                 |
@@ -160,7 +171,7 @@ cd frontend && npm install && npm run dev -- --port 5174
 | `admin` | `Admin2026!`       | Todas las instituciones |
 | `saime` | `Funcionario2026!` | Solo SAIME              |
 
-Los ciudadanos no vienen precargados: se crean desde *Acceso institucional → Ciudadanos*
+Los ciudadanos no vienen precargados: se crean desde *Funcionarios → Ciudadanos*
 con `saime` (o `admin`). Documentos con registros simulados:
 
 | Documento      | Registros simulados                                  |
@@ -175,14 +186,15 @@ con `saime` (o `admin`). Documentos con registros simulados:
 
 Use dos ventanas: una para el funcionario y otra para el ciudadano.
 
-1. Funcionario: *Acceso institucional* con `saime` → *Ciudadanos* → cree la cuenta
+1. Funcionario: *Funcionarios* con `saime` → *Ciudadanos* → cree la cuenta
    `V-12345678` y copie la clave temporal.
 2. Ciudadano: *Ingresar* con ese documento y la clave temporal, y cree su propia clave.
-3. Busque «viaje», abra *Pasaporte*, responda *Mayor de edad* y *Renovación*: la cédula sale en
-   *Ya consignado* y el pasaporte anterior en *Presentar en taquilla*.
-4. Guarde la lista, cargue un PDF, genere el comprobante y pulse *Consignar*.
+3. Busque «viaje», abra *Pasaporte*, responda *Mayor de edad* y *Renovación*, y pulse *Ver qué necesito*:
+   la cédula sale en *Ya lo tenemos* y el pasaporte anterior en *Lleve a la oficina*.
+4. Pulse *Guardar y subir documentos*, suba un PDF con *Subir foto o PDF*, genere el comprobante y
+   pulse *Enviar*.
 5. Funcionario: *Solicitudes* → *Revisar* → *Ver archivo* → rechace con un motivo.
-6. Ciudadano: *Mi cuenta* muestra el motivo; corrija, consigne de nuevo y apruebe desde SAIME.
+6. Ciudadano: *Mi cuenta* muestra el motivo; corrija, envíe de nuevo y apruebe desde SAIME.
 7. Revise la *Bitácora*, y publique un cambio de requisitos en *Trámites*.
 
 ## Arquitectura
@@ -209,25 +221,25 @@ Solo nginx se publica; el backend y la interoperabilidad quedan en la red intern
 
      Si responde:
 4.     Interoperabilidad ─► Backend    Estado de cada documento
-5.     Backend ─► Ciudadano            Los VIGENTE salen como "Ya consignado"
+5.     Backend ─► Ciudadano            Los VIGENTE salen como "Ya lo tenemos"
 
      Si no responde:
-4.     Backend ─► Ciudadano            Todo "Por consignar", con aviso
+4.     Backend ─► Ciudadano            Todo "Usted debe traer", con aviso
 
    SIN SESIÓN:
-3. Backend ─► Ciudadano            Todo "Por consignar"
+3. Backend ─► Ciudadano            Todo "Usted debe traer"
 ```
 
 El servicio simulado devuelve solo el estado de cada documento, sin datos personales.
 
-### Cuentas y consignación
+### Cuentas y envío de solicitudes
 
 ```text
 1. Ciudadano ─► Funcionario SAIME     Presenta su cédula en la oficina
 2. Funcionario SAIME ─► Backend       Crea la cuenta
 3. Backend ─► Funcionario SAIME       Clave temporal (una sola vez)
 4. Ciudadano ─► Backend               Ingresa y cambia la clave
-5. Ciudadano ─► Backend               Carga documentos y consigna
+5. Ciudadano ─► Backend               Carga documentos y envía
 6. Institución ─► Backend             Revisa archivos (queda en bitácora)
 7. Institución ─► Backend             Aprueba, o rechaza con motivo
 8. Backend ─► Ciudadano               Estado de la solicitud
@@ -310,7 +322,7 @@ con **O**; preguntas distintas, con **Y**.
 | POST | `/api/citizen/login`, `password`, `logout` | Cuenta del ciudadano |
 | GET | `/api/citizen/checklists` | Mis solicitudes (con sesión) |
 | POST | `/api/procedures/{slug}/checklists` | Guardar lista (con sesión) |
-| POST | `/api/checklists/{id}/submit` | Consignar (con sesión) |
+| POST | `/api/checklists/{id}/submit` | Enviar la solicitud (con sesión) |
 | POST | `/api/admin/citizens`, `citizens/reset` | Crear cuenta o restablecer clave (SAIME) |
 | GET | `/api/admin/applications`, `{id}` | Solicitudes recibidas (con sesión) |
 | GET | `/api/admin/applications/{id}/items/{item}/file` | Abrir un archivo (con sesión) |

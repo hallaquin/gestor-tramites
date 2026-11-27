@@ -1,0 +1,49 @@
+services:
+  interop:
+    build:
+      context: ./interop
+      network: ${BUILD_NETWORK:-default}
+    environment:
+      INTEROP_API_KEY: ${INTEROP_API_KEY:-interop-demo-key}
+
+  backend:
+    build:
+      context: ./backend
+      network: ${BUILD_NETWORK:-default}
+    environment:
+      DATABASE_URL: sqlite:////data/tramites.db
+      TZ: ${APP_TIMEZONE:-America/Caracas}  # times are shown as stored
+      UPLOAD_DIR: /data/uploads
+      SECRET_KEY_FILE: /data/secret.key
+      SECRET_KEY: ${SECRET_KEY:-}
+      INTEROP_URL: http://interop:8000
+      INTEROP_API_KEY: ${INTEROP_API_KEY:-interop-demo-key}
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8081}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin2026!}
+      OFFICIAL_PASSWORD: ${OFFICIAL_PASSWORD:-Funcionario2026!}
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-300}
+      MAX_FAILED_LOGINS: ${MAX_FAILED_LOGINS:-5}
+      LOGIN_LOCKOUT_MINUTES: ${LOGIN_LOCKOUT_MINUTES:-15}
+      SESSION_HOURS: ${SESSION_HOURS:-8}
+    volumes:
+      - tramites-data:/data
+    depends_on:
+      - interop
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  frontend:
+    build:
+      context: ./frontend
+      network: ${BUILD_NETWORK:-default}
+    ports:
+      - "8081:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  tramites-data:

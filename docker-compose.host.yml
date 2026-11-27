@@ -1,0 +1,76 @@
+# Alternative for machines where Docker cannot create networks (iptables errors, seen on
+# Canaima GNU/Linux). Every container uses the host network; only the web port is public.
+# Usage: docker compose -f docker-compose.host.yml up --build
+services:
+  interop:
+    build:
+      context: ./interop
+      network: host
+    environment:
+      INTEROP_API_KEY: ${INTEROP_API_KEY:-interop-demo-key}
+    network_mode: host
+    command:
+    - uvicorn
+    - main:app
+    - --host
+    - 127.0.0.1
+    - --port
+    - '18012'
+  backend:
+    build:
+      context: ./backend
+      network: host
+    environment:
+      DATABASE_URL: sqlite:////data/tramites.db
+      TZ: ${APP_TIMEZONE:-America/Caracas}  # times are shown as stored
+      UPLOAD_DIR: /data/uploads
+      SECRET_KEY_FILE: /data/secret.key
+      SECRET_KEY: ${SECRET_KEY:-}
+      INTEROP_URL: http://127.0.0.1:18012
+      INTEROP_API_KEY: ${INTEROP_API_KEY:-interop-demo-key}
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8081}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin2026!}
+      OFFICIAL_PASSWORD: ${OFFICIAL_PASSWORD:-Funcionario2026!}
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-300}
+      MAX_FAILED_LOGINS: ${MAX_FAILED_LOGINS:-5}
+      LOGIN_LOCKOUT_MINUTES: ${LOGIN_LOCKOUT_MINUTES:-15}
+      SESSION_HOURS: ${SESSION_HOURS:-8}
+    volumes:
+    - tramites-data:/data
+    depends_on:
+    - interop
+    healthcheck:
+      test:
+      - CMD
+      - python
+      - -c
+      - import urllib.request; urllib.request.urlopen('http://127.0.0.1:18002/api/health')
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    network_mode: host
+    command:
+    - uvicorn
+    - app.main:app
+    - --host
+    - 127.0.0.1
+    - --port
+    - '18002'
+    - --proxy-headers
+    - --forwarded-allow-ips
+    - 127.0.0.1
+  frontend:
+    build:
+      context: ./frontend
+      network: host
+    depends_on:
+      backend:
+        condition: service_healthy
+    network_mode: host
+    command:
+    - sh
+    - -c
+    - sed -i -e 's/listen 80;/listen 8081;/' -e 's/backend:8000/127.0.0.1:18002/g' /etc/nginx/conf.d/default.conf
+      && exec nginx -g 'daemon off;'
+volumes:
+  tramites-data: null

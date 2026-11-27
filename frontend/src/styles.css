@@ -1,0 +1,118 @@
+:root {
+  --header: #2b2f36;
+  --bg: #f4f4f5;
+  --surface: #ffffff;
+  --text: #1f2328;
+  --muted: #6b7079;
+  --border: #dcdee2;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); }
+h1 { font-size: 1.6rem; margin: 0.5rem 0 1rem; }
+
+.topbar {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 1rem;
+  padding: 0.75rem 16px; background: var(--header); color: #fff;
+}
+.gov-logo { height: 34px; width: auto; display: block; }
+.brand { padding-left: 1rem; border-left: 1px solid rgba(255, 255, 255, 0.3); font-weight: 700; font-size: 1.15rem; color: inherit; text-decoration: none; }
+.container { max-width: 880px; margin: 0 auto; padding: 1rem 16px 3rem; }
+
+.search {
+  font: inherit; width: 100%; padding: 0.7rem 0.8rem; margin-bottom: 1rem;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--surface);
+}
+.muted { color: var(--muted); margin: 0; }
+.error { color: #7d2a23; }
+.section-title { font-size: 1rem; margin: 1.25rem 0 0.6rem; }
+.shortcuts { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.shortcuts a {
+  display: flex; flex-direction: column; justify-content: space-between; gap: 0.6rem; height: 100%;
+  padding: 0.9rem 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+  color: inherit; text-decoration: none;
+}
+.shortcuts a:hover, .shortcuts a:focus-visible { border-color: var(--header); }
+.shortcuts span { font-size: 0.8rem; color: var(--muted); }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: 1rem; }
+.card summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; cursor: pointer; list-style: none; }
+.card summary::before { content: "▸"; color: var(--muted); }
+.card[open] summary::before { content: "▾"; }
+.card summary::-webkit-details-marker { display: none; }
+.procedure-list { list-style: none; margin: 0.75rem 0 0; padding: 0; }
+.procedure-list li { border-top: 1px solid var(--border); }
+.procedure-list a { display: block; padding: 0.65rem 0; color: inherit; }
+.card h2 { font-size: 1.1rem; margin: 0; }
+.back { color: var(--muted); }
+.sheet { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.75rem; margin: 1rem 0; }
+.sheet div { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem; }
+.sheet dt { font-size: 0.8rem; color: var(--muted); }
+.sheet dd { margin: 0.2rem 0 0; font-weight: 600; }
+.note { font-size: 0.85rem; }
+
+fieldset { border: 0; margin: 1rem 0; padding: 0; }
+legend { font-weight: 600; margin-bottom: 0.5rem; }
+.options { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.options label { position: relative; padding: 0.5rem 0.9rem; border: 1px solid var(--border); border-radius: 999px; cursor: pointer; }
+.options input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.options .selected { background: var(--header); border-color: var(--header); color: #fff; }
+.options label:has(input:focus-visible) { outline: 2px solid var(--header); outline-offset: 2px; }
+.btn { font: inherit; font-weight: 600; padding: 0.7rem 1.2rem; border: 0; border-radius: 8px; background: var(--header); color: #fff; cursor: pointer; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.requirement { display: grid; gap: 0.15rem; padding: 0.65rem 0; }
+
+.document-input { display: flex; gap: 0.5rem; margin: 0.4rem 0; }
+.document-input select, .document-input input { font: inherit; padding: 0.6rem 0.7rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.document-input input { flex: 1; min-width: 0; }
+.verified { background: #e6f2ea; border-color: #bcd9c6; }
+.form-field { margin: 1rem 0; }
+
+.progress { width: 100%; height: 10px; accent-color: #2f7a4f; }
+.file-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.requirement input[type="file"] { max-width: 100%; margin-top: 0.3rem; }
+.btn-light { background: var(--surface); color: var(--text); border: 1px solid var(--border); padding: 0.35rem 0.8rem; }
+
+.receipt { text-align: center; }
+.receipt img { width: 180px; height: 180px; }
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
+a.btn { text-decoration: none; display: inline-block; }
+.missing { list-style-position: inside; padding: 0; }
+
+.invalid { background: #f8ebe9; border-color: #e3bdb8; color: #7d2a23; }
+
+.header-links { margin-left: auto; display: flex; gap: 0.25rem; font-size: 0.95rem; }
+.header-links a { color: inherit; text-decoration: none; padding: 0.4rem 0.7rem; border-radius: 8px; }
+.header-links a.active { background: rgba(255, 255, 255, 0.18); }
+.narrow { max-width: 460px; margin: 0 auto; }
+.fields { display: grid; gap: 1rem; }
+.fields label { display: grid; gap: 0.35rem; }
+input:not([type]), input[type="password"], textarea, .fields select, .box select {
+  font: inherit; width: 100%; padding: 0.6rem 0.7rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface);
+}
+/* Must come after the rule above, which stretches selects to full width. */
+.document-input select { flex: 0 0 auto; width: auto; }
+.row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+
+textarea { resize: vertical; }
+.box { border: 1px solid var(--border); border-radius: 8px; padding: 0.8rem; margin-bottom: 0.6rem; display: grid; gap: 0.6rem; }
+.box label, .two label { display: grid; gap: 0.3rem; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.4rem 0.9rem; font-size: 0.9rem; align-items: center; }
+.box .chips label { display: flex; align-items: center; gap: 0.35rem; }
+.option-input { flex: 1; min-width: 0; }
+.danger { color: #a83a32; }
+@media (max-width: 640px) { .two { grid-template-columns: 1fr; } }
+
+.admin-row { padding: 0.4rem 0; flex-wrap: nowrap; }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0; }
+.secret { font-family: monospace; font-size: 1.8rem; font-weight: 700; letter-spacing: 0.1em; margin: 0.25rem 0; }
+
+@media (max-width: 480px) {
+  .topbar { gap: 0.6rem; }
+  .gov-logo { height: 24px; }
+  .brand { padding-left: 0.6rem; font-size: 1rem; }
+}

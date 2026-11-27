@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Datos locales
+backend/data/
+backend/uploads/
+*.db
+
+# Node
+node_modules/
+frontend/dist/
+
+# Entorno
+.env
+.DS_Store
+
+# Bocetos de trabajo (solo locales)
+sketches/

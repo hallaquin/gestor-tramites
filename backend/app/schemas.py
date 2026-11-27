@@ -1,3 +1,4 @@
+import re
 from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
@@ -16,7 +17,10 @@ class Document(BaseModel):
     def validate_document(self):
         if self.document_prefix not in ALLOWED_PREFIXES[self.document_type]:
             raise ValueError(f"Prefijo {self.document_prefix} no válido para {self.document_type}")
-        digits = "".join(c for c in self.document_number if c.isdigit())
+        number = self.document_number.strip().upper().removeprefix(self.document_prefix)
+        if not re.fullmatch(r"[0-9. \-]*", number):
+            raise ValueError("El documento solo lleva números")
+        digits = re.sub(r"[^0-9]", "", number)
         if self.document_type == "CEDULA" and not 5 <= len(digits) <= 9:
             raise ValueError("La cédula debe tener entre 5 y 9 dígitos")
         if self.document_type == "RIF" and len(digits) != 9:

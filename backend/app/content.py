@@ -1,9 +1,25 @@
 """Validation of procedure content before it is stored as JSON."""
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
+
+from .text import clean_text
 
 SLUG = r"^[a-z0-9_]+$"
+
+Words = AfterValidator(lambda v: clean_text(v, min_letters=3))  # names, questions, reasons
+Plain = AfterValidator(clean_text)  # may be empty
+
+
+def _meaningful(value: str) -> str:
+    """Short data such as "10 años" or "Sí": needs at least a letter or a number."""
+    value = clean_text(value)
+    if not any(c.isalnum() for c in value):
+        raise ValueError(f"Escriba un dato válido en lugar de '{value[:30]}'")
+    return value
+
+
+Datum = Annotated[str, AfterValidator(_meaningful)]
 
 
 class Strict(BaseModel):
@@ -12,18 +28,18 @@ class Strict(BaseModel):
 
 class Option(Strict):
     value: str = Field(pattern=SLUG, max_length=40)
-    label: str = Field(min_length=1, max_length=150)
+    label: Datum = Field(min_length=1, max_length=150)
 
 
 class Question(Strict):
     key: str = Field(pattern=SLUG, max_length=40)
-    text: str = Field(min_length=3, max_length=255)
+    text: Annotated[str, Words] = Field(min_length=3, max_length=255)
     options: list[Option] = Field(min_length=2, max_length=6)
 
 
 class Requirement(Strict):
-    name: str = Field(min_length=3, max_length=200)
-    description: str = Field(default="", max_length=400)
+    name: Annotated[str, Words] = Field(min_length=3, max_length=200)
+    description: Annotated[str, Plain] = Field(default="", max_length=400)
     document_code: Literal["CEDULA", "RIF", "PARTIDA_NACIMIENTO", "PASAPORTE"] | None = None
     accepts_upload: bool = True
     # question key -> accepted option values
@@ -31,11 +47,11 @@ class Requirement(Strict):
 
 
 class VersionContent(Strict):
-    response_time: str = Field(min_length=1, max_length=100)
-    cost: str = Field(min_length=1, max_length=100)
-    validity: str = Field(min_length=1, max_length=100)
-    channel: str = Field(min_length=1, max_length=100)
-    change_note: str = Field(min_length=3, max_length=255)
+    response_time: Datum = Field(min_length=1, max_length=100)
+    cost: Datum = Field(min_length=1, max_length=100)
+    validity: Datum = Field(min_length=1, max_length=100)
+    channel: Datum = Field(min_length=1, max_length=100)
+    change_note: Annotated[str, Words] = Field(min_length=3, max_length=255)
     questions: list[Question] = Field(min_length=2, max_length=4)
     requirements: list[Requirement] = Field(min_length=1, max_length=30)
 

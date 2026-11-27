@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -29,7 +29,7 @@ def matches(procedure: Procedure, words: list[str]) -> bool:
 
 
 @router.get("/procedures")
-def list_procedures(q: str = "", db: Session = Depends(get_db)):
+def list_procedures(q: str = Query("", max_length=80), db: Session = Depends(get_db)):
     """Procedures grouped by institution, optionally filtered by keywords."""
     words = normalize(q).split()
     if q.strip() and not words:

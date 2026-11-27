@@ -10,6 +10,7 @@ export default function AdminPanel({ user, onLogout }) {
   const [log, setLog] = useState([]);
   const [editing, setEditing] = useState(null);
   const [tab, setTab] = useState("applications");
+  const [visit, setVisit] = useState(0); // pressing a tab again shows fresh data
   const [error, setError] = useState(null);
 
   const onError = useCallback(
@@ -45,13 +46,13 @@ export default function AdminPanel({ user, onLogout }) {
 
       <div className="tabs">
         {[["applications", "Solicitudes"], ["procedures", "Trámites"], ...(user.manages_citizens ? [["citizens", "Ciudadanos"]] : [])].map(([key, label]) => (
-          <button key={key} className={`btn ${tab === key ? "" : "btn-light"}`} onClick={() => { setTab(key); load(); }}>
+          <button key={key} className={`btn ${tab === key ? "" : "btn-light"}`} onClick={() => { setTab(key); setVisit(visit + 1); load(); }}>
             {label}
           </button>
         ))}
       </div>
 
-      {tab === "applications" && <Applications onError={onError} onChange={load} />}
+      {tab === "applications" && <Applications key={visit} onError={onError} onChange={load} />}
       {tab === "citizens" && <CitizenAccounts onError={onError} />}
 
       {tab === "procedures" && <div className="card">

@@ -17,7 +17,7 @@ export default function App() {
         <Link to="/" className="brand">Gestor de Trámites</Link>
         <nav className="header-links">
           <NavLink to="/cuenta">{citizen ? "Mi cuenta" : "Ingresar"}</NavLink>
-          <NavLink to="/admin">Acceso institucional</NavLink>
+          <NavLink to="/admin">Funcionarios</NavLink>
         </nav>
       </header>
       <main className="container">
